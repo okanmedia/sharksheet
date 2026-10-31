@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Hedge calculator: lock in profit on an open bet · Sharksheet</title>
+    <meta name="description" content="Free hedge calculator. Enter your open bet and the current price on the other side to see how much to hedge for a guaranteed profit or to break even." />
+    <link rel="canonical" href="https://sharksheet.io/tools/hedge-calculator/" />
+
+    <!-- Social previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sharksheet" />
+    <meta property="og:title" content="Hedge calculator: lock in profit on an open bet · Sharksheet" />
+    <meta property="og:description" content="Free hedge calculator. Enter your open bet and the current price on the other side to see how much to hedge for a guaranteed profit or to break even." />
+    <meta property="og:url" content="https://sharksheet.io/tools/hedge-calculator/" />
+    <meta property="og:image" content="https://sharksheet.io/brand/logo/7-applications/link-preview-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0B3B2C" />
+
+    <!-- Fonts and styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/tools.css" />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/tools/" aria-current="page">Calculators</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool">
+      <p class="label"><a href="/tools/" style="color: inherit; text-decoration: none">Calculators</a></p>
+      <h1>Hedge calculator</h1>
+      <p class="tool__intro">Got a bet riding? See how much to put on the other side.</p>
+
+      <div class="tool__grid">
+        <form id="tool-form" class="card tool__form" novalidate>
+          <div class="field">
+            <label for="original-stake">Original stake ($)</label>
+            <input id="original-stake" name="original-stake" class="input num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="100" />
+          </div>
+          <div class="field">
+            <label for="original-odds">Original odds</label>
+            <input id="original-odds" name="original-odds" class="input num" type="text" autocomplete="off" spellcheck="false" value="+300" />
+          </div>
+          <div class="field">
+            <label for="hedge-odds">Hedge odds (other side, now)</label>
+            <input id="hedge-odds" name="hedge-odds" class="input num" type="text" autocomplete="off" spellcheck="false" value="-150" />
+          </div>
+          <fieldset class="choice-group">
+            <legend>Goal</legend>
+            <div class="choice"><input type="radio" name="mode" id="mode-profit" value="profit" checked /><label for="mode-profit">Same profit either way</label><input type="radio" name="mode" id="mode-breakeven" value="breakeven" /><label for="mode-breakeven">Money back if hedge wins</label></div>
+          </fieldset>
+          <div class="tool__actions"><button class="btn btn--primary" type="submit">Calculate</button></div>
+        </form>
+
+        <section class="card results" aria-labelledby="results-h">
+          <h2 id="results-h" class="label">Result</h2>
+          <p id="empty" class="results__empty">Enter your original bet and the hedge odds.</p>
+          <div id="results-body" class="results" hidden>
+            <div class="results__hero">
+              <p id="hero-label" class="muted">Bet this on the other side</p>
+              <p id="hero" class="results__big" aria-live="polite"></p>
+            </div>
+            <dl id="rows" class="results__list"></dl>
+            <p id="notice" class="notice" hidden></p>
+            <div><button id="copy" class="btn btn--ghost" type="button">Copy result</button></div>
+          </div>
+        </section>
+      </div>
+
+      <section class="howto" aria-labelledby="howto-h">
+        <h2 id="howto-h">How this works</h2>
+        <p>Same profit either way: the hedge stake is your original potential payout divided by the hedge's decimal odds. Whichever side wins, you walk away with the same amount.</p>
+        <p>Money back if hedge wins: you bet just enough on the other side to get your hedge money back if it wins, and your original bet keeps most of its upside.</p>
+        <p>Hedging costs you some of your potential payout in exchange for certainty. Sometimes letting it ride is the better call.</p>
+      </section>
+
+      <nav class="related" aria-labelledby="related-h">
+        <h2 id="related-h" class="label">More calculators</h2>
+        <ul>
+            <li><a href="/tools/parlay-calculator/">Parlay calculator</a></li>
+            <li><a href="/tools/odds-converter/">Odds converter</a></li>
+            <li><a href="/tools/no-vig-calculator/">No-vig calculator</a></li>
+            <li><a href="/tools/hold-calculator/">Hold calculator</a></li>
+            <li><a href="/tools/kelly-calculator/">Kelly calculator</a></li>
+            <li><a href="/tools/arbitrage-calculator/">Arbitrage calculator</a></li>
+        </ul>
+      </nav>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/1-badge/sharksheet-badge-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <!-- Placeholder: sportsbook affiliate links are not live yet. -->
+        <div class="affiliate-placeholder">Sportsbook links coming soon</div>
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+    <script src="/js/odds.js" defer></script>
+    <script src="/js/ui.js" defer></script>
+    <script src="/js/tools/hedge-calculator.js" defer></script>
+  </body>
+</html>

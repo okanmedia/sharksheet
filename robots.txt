@@ -1,0 +1,6 @@
+User-agent: *
+Allow: /
+Disallow: /tests.html
+Disallow: /admin/
+
+Sitemap: https://sharksheet.io/sitemap.xml

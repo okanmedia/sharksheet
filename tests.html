@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Odds maths tests · Sharksheet</title>
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/brand/logo/4-monogram/sharksheet-monogram-transparent.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <style>
+      main {
+        padding-block: var(--space-6);
+      }
+      #summary {
+        margin-block: var(--space-4);
+        font-size: var(--text-xl);
+      }
+      .ok {
+        color: var(--win);
+      }
+      .bad {
+        color: var(--loss-text);
+      }
+      #results li {
+        padding: var(--space-1) 0;
+        border-bottom: 1px solid var(--divider);
+        font-size: var(--text-sm);
+      }
+      #results pre {
+        margin: var(--space-1) 0 0;
+        white-space: pre-wrap;
+        color: var(--loss-text);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <h1>Odds maths tests</h1>
+      <p class="muted">Checks every function in <code>/js/odds.js</code>. Everything should be green.</p>
+      <p id="summary" class="num" role="status">Running…</p>
+      <ol id="results"></ol>
+    </main>
+
+    <script src="/js/odds.js"></script>
+    <script>
+      // A tiny test runner: test(name, fn) records pass/fail; the helpers throw on mismatch.
+      const results = [];
+      function test(name, fn) {
+        try {
+          fn();
+          results.push({ name, ok: true });
+        } catch (err) {
+          results.push({ name, ok: false, err: err.message });
+        }
+      }
+      function eq(actual, expected, msg = "") {
+        if (actual !== expected) throw new Error(`${msg} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+      function near(actual, expected, tol = 1e-6, msg = "") {
+        if (!(Math.abs(actual - expected) <= tol)) throw new Error(`${msg} expected ≈${expected}, got ${actual}`);
+      }
+      function throwsOddsError(fn, msg = "") {
+        try {
+          fn();
+        } catch (err) {
+          if (err instanceof Odds.OddsError) return;
+          throw new Error(`${msg} threw ${err.name}, not OddsError`);
+        }
+        throw new Error(`${msg} did not throw`);
+      }
+
+      const O = Odds;
+
+      // ---- Parsing and bad input ----
+      test("parses +185, 185, -110 and a typographic minus", () => {
+        eq(O.parseAmerican("+185"), 185);
+        eq(O.parseAmerican("185"), 185);
+        eq(O.parseAmerican("-110"), -110);
+        eq(O.parseAmerican("−110"), -110);
+        eq(O.parseAmerican(" -110 "), -110);
+      });
+      test("rejects odds between -100 and +100, empty and junk", () => {
+        throwsOddsError(() => O.parseAmerican("50"));
+        throwsOddsError(() => O.parseAmerican("-99"));
+        throwsOddsError(() => O.parseAmerican("0"));
+        throwsOddsError(() => O.parseAmerican(""));
+        throwsOddsError(() => O.parseAmerican("abc"));
+        throwsOddsError(() => O.parseAmerican("+1-10"));
+        throwsOddsError(() => O.parseAmerican(null));
+      });
+      test("rejects decimal odds of 1.00 or less", () => {
+        throwsOddsError(() => O.parseDecimal("1"));
+        throwsOddsError(() => O.parseDecimal("0.5"));
+        throwsOddsError(() => O.parseDecimal("-2"));
+        eq(O.parseDecimal("1.01"), 1.01);
+      });
+      test("rejects stakes of 0, negative or junk; accepts $1,250", () => {
+        throwsOddsError(() => O.parseStake("0"));
+        throwsOddsError(() => O.parseStake("-5"));
+        throwsOddsError(() => O.parseStake("ten"));
+        eq(O.parseStake("$1,250"), 1250);
+      });
+      test("fractional parsing: 5/2, 11/10, 3 means 3/1, rejects 0/1 and junk", () => {
+        eq(JSON.stringify(O.parseFractional("5/2")), JSON.stringify({ num: 5, den: 2 }));
+        eq(JSON.stringify(O.parseFractional(" 11 / 10 ")), JSON.stringify({ num: 11, den: 10 }));
+        eq(JSON.stringify(O.parseFractional("3")), JSON.stringify({ num: 3, den: 1 }));
+        throwsOddsError(() => O.parseFractional("0/1"));
+        throwsOddsError(() => O.parseFractional("5/0"));
+        throwsOddsError(() => O.parseFractional("evens"));
+      });
+      test("percent parsing: 55 and 55% give 0.55; 0 and 100 rejected", () => {
+        near(O.parsePercent("55"), 0.55);
+        near(O.parsePercent("55%"), 0.55);
+        throwsOddsError(() => O.parsePercent("0"));
+        throwsOddsError(() => O.parsePercent("100"));
+      });
+
+      // ---- Conversions ----
+      test("+100 and -100 are both 2.00 (even money)", () => {
+        near(O.americanToDecimal(100), 2);
+        near(O.americanToDecimal(-100), 2);
+        eq(O.formatAmerican(O.decimalToAmerican(2)), "+100");
+      });
+      test("+185 -> 2.85 and back", () => {
+        near(O.americanToDecimal(185), 2.85);
+        near(O.decimalToAmerican(2.85), 185);
+      });
+      test("-110 -> 1.9091 and back", () => {
+        near(O.americanToDecimal(-110), 1.909090909, 1e-8);
+        near(O.decimalToAmerican(1 + 100 / 110), -110, 1e-9);
+      });
+      test("-1000 favourite -> 1.10, implied 90.9%", () => {
+        near(O.americanToDecimal(-1000), 1.1);
+        near(O.impliedProbability(1.1), 0.909090909, 1e-8);
+        near(O.decimalToAmerican(1.1), -1000, 1e-6);
+      });
+      test("+10000 longshot -> 101.00", () => {
+        near(O.americanToDecimal(10000), 101);
+      });
+      test("decimal to American rounds for display: 1.91 shows -110", () => {
+        eq(O.formatAmerican(O.decimalToAmerican(1.91)), "-110");
+        eq(O.formatAmerican(O.decimalToAmerican(2.5)), "+150");
+      });
+      test("fractional: 5/2 = 3.50; 2.50 -> 3/2; -110 -> 10/11; 2.00 -> 1/1", () => {
+        near(O.fractionalToDecimal("5/2"), 3.5);
+        eq(O.formatFractional(O.decimalToFractional(2.5)), "3/2");
+        eq(O.formatFractional(O.decimalToFractional(O.americanToDecimal(-110))), "10/11");
+        eq(O.formatFractional(O.decimalToFractional(2)), "1/1");
+        eq(O.formatFractional(O.decimalToFractional(1.1)), "1/10");
+      });
+      test("probability <-> decimal", () => {
+        near(O.impliedProbability(2), 0.5);
+        near(O.probabilityToDecimal(0.25), 4);
+        throwsOddsError(() => O.probabilityToDecimal(0));
+        throwsOddsError(() => O.probabilityToDecimal(1));
+      });
+
+      // ---- Payouts ----
+      test("$100 at +185 pays $285, profit $185", () => {
+        near(O.payout(100, O.americanToDecimal(185)), 285);
+        near(O.profit(100, O.americanToDecimal(185)), 185);
+      });
+      test("$110 at -110 pays $210, profit $100", () => {
+        near(O.payout(110, O.americanToDecimal(-110)), 210, 1e-9);
+        near(O.profit(110, O.americanToDecimal(-110)), 100, 1e-9);
+      });
+
+      // ---- Parlays ----
+      test("one-leg parlay equals the straight bet", () => {
+        const p = O.parlay([185], 100);
+        near(p.decimal, 2.85);
+        near(p.payout, 285);
+        eq(p.legs, 1);
+      });
+      test("two -110 legs: 3.6446, about +264", () => {
+        const p = O.parlay([-110, -110], 100);
+        near(p.decimal, (210 / 110) ** 2, 1e-9);
+        eq(O.formatAmerican(p.american), "+264");
+        near(p.payout, 364.46, 0.01);
+      });
+      test("three-leg parlay +150, -120, +200", () => {
+        const p = O.parlay([150, -120, 200], 10);
+        near(p.decimal, 2.5 * (1 + 100 / 120) * 3, 1e-9);
+        near(p.payout, 10 * p.decimal, 1e-9);
+      });
+      test("pushed or void legs drop out; a lost leg zeroes the parlay", () => {
+        near(O.parlayDecimal([{ decimal: 2.5 }, { decimal: 1.9, status: "push" }, { decimal: 3, status: "void" }]), 2.5);
+        eq(O.parlayDecimal([{ decimal: 2.5 }, { decimal: 1.9, status: "loss" }]), 0);
+        near(O.parlayDecimal([{ decimal: 2, status: "push" }]), 1); // everything pushed: stake back
+      });
+      test("parlay rejects no legs and bad legs", () => {
+        throwsOddsError(() => O.parlay([], 10));
+        throwsOddsError(() => O.parlay([150, 50], 10));
+        throwsOddsError(() => O.parlay([150], 0));
+      });
+
+      // ---- Fair odds and hold ----
+      test("-110 / -110: hold 4.55%, fair 50/50 at +100", () => {
+        const d = O.americanToDecimal(-110);
+        near(O.hold([d, d]), 1 - 1 / (2 * (110 / 210)), 1e-12);
+        near(O.hold([d, d]), 0.0454545, 1e-6);
+        const nv = O.noVig([d, d]);
+        near(nv.probabilities[0], 0.5);
+        eq(O.formatAmerican(nv.americans[0]), "+100");
+      });
+      test("-150 / +130 no-vig", () => {
+        const nv = O.noVig([O.americanToDecimal(-150), O.americanToDecimal(130)]);
+        const p1 = 0.6, p2 = 100 / 230, total = p1 + p2;
+        near(nv.probabilities[0], p1 / total, 1e-9);
+        near(nv.probabilities[0] + nv.probabilities[1], 1, 1e-12);
+        near(nv.overround, total - 1, 1e-12);
+      });
+      test("3-way (soccer with draw) no-vig adds to 100%", () => {
+        const nv = O.noVig([2.6, 3.3, 2.9]);
+        near(nv.probabilities.reduce((a, b) => a + b, 0), 1, 1e-12);
+        eq(nv.decimals.length, 3);
+      });
+      test("hold/no-vig reject 1 or 4 sides", () => {
+        throwsOddsError(() => O.hold([2]));
+        throwsOddsError(() => O.noVig([2, 2, 2, 2]));
+      });
+
+      // ---- Hedge ----
+      test("equal-profit hedge: $100 at +300, hedge at -150", () => {
+        const h = O.hedge(100, 4, O.americanToDecimal(-150), "profit");
+        near(h.hedgeStake, 400 / (1 + 100 / 150), 1e-9); // 240
+        near(h.ifOriginalWins, h.ifHedgeWins, 1e-9);
+        near(h.ifOriginalWins, 60, 1e-9);
+      });
+      test("break-even hedge returns the hedge stake if the hedge wins", () => {
+        const h = O.hedge(100, 4, 2.5, "breakeven");
+        near(h.hedgeStake, 100 / 1.5, 1e-9);
+        near(h.ifHedgeWins, 0, 1e-9);
+        near(h.ifOriginalWins, 300 - 100 / 1.5, 1e-9);
+      });
+      test("hedge rejects an unknown mode", () => {
+        throwsOddsError(() => O.hedge(100, 4, 2, "yolo"));
+      });
+
+      // ---- Kelly ----
+      test("Kelly: 55% at even money = 10% full, 5% half, 2.5% quarter", () => {
+        near(O.kelly(2, 0.55, 1).fraction, 0.1, 1e-12);
+        near(O.kelly(2, 0.55, 0.5).fraction, 0.05, 1e-12);
+        near(O.kelly(2, 0.55, 0.25).fraction, 0.025, 1e-12);
+        near(O.kelly(2, 0.55).edge, 0.1, 1e-12);
+      });
+      test("Kelly: no edge (50% at -110) means stake 0 and hasEdge false", () => {
+        const k = O.kelly(O.americanToDecimal(-110), 0.5);
+        eq(k.hasEdge, false);
+        eq(k.fraction, 0);
+        eq(O.kelly(2, 0.5).hasEdge, false); // exactly zero edge
+      });
+
+      // ---- Arbitrage ----
+      test("2-way arb: +110 / +110 locks in profit", () => {
+        const a = O.arbitrage([2.1, 2.1], 1000);
+        eq(a.isArb, true);
+        near(a.stakes[0], 500);
+        near(a.payout, 1050);
+        near(a.profitPercent, 0.05, 1e-12);
+      });
+      test("unequal arb: stakes return the same whichever side wins", () => {
+        const a = O.arbitrage([2.3, 1.95], 500);
+        near(a.stakes[0] * 2.3, a.stakes[1] * 1.95, 1e-9);
+        near(a.stakes[0] + a.stakes[1], 500, 1e-9);
+      });
+      test("no arb when implied adds to 100% or more", () => {
+        const a = O.arbitrage([1.91, 1.91], 100);
+        eq(a.isArb, false);
+        eq(a.profit < 0, true);
+        eq(O.arbitrage([2, 2], 100).isArb, false);
+      });
+      test("3-way arb", () => {
+        const a = O.arbitrage([3.4, 3.6, 3.5], 300);
+        eq(a.isArb, true);
+        near(a.stakes.reduce((x, y) => x + y, 0), 300, 1e-9);
+      });
+
+      // ---- Records ----
+      test("record: pushes in W-L-P, out of win rate; voids refunded", () => {
+        const r = O.summarize([
+          { status: "win", american: 100, stake: 1 },
+          { status: "win", american: -110, stake: 1.1 },
+          { status: "loss", american: 150, stake: 1 },
+          { status: "push", american: -110, stake: 1 },
+          { status: "void", american: 200, stake: 1 },
+          { status: "pending", american: 120, stake: 1 },
+        ]);
+        eq(r.wins, 2);
+        eq(r.losses, 1);
+        eq(r.pushes, 1);
+        eq(r.voids, 1);
+        eq(r.pending, 1);
+        near(r.winRate, 2 / 3);
+        near(r.profit, 1 + 1 - 1, 1e-9); // +1u, +1u, -1u, push 0
+        near(r.risked, 1 + 1.1 + 1 + 1, 1e-9); // void and pending not risked
+        near(r.roi, 1 / 4.1, 1e-9);
+      });
+      test("record: cash-out counts its real profit", () => {
+        const r = O.summarize([{ status: "cashout", american: 300, stake: 50, cashout: 80 }]);
+        near(r.profit, 30);
+        eq(r.cashouts, 1);
+      });
+      test("record: empty list has no win rate or ROI yet", () => {
+        const r = O.summarize([]);
+        eq(r.winRate, null);
+        eq(r.roi, null);
+      });
+      test("record: only pushes -> win rate null, ROI 0", () => {
+        const r = O.summarize([{ status: "push", american: -110, stake: 1 }]);
+        eq(r.winRate, null);
+        eq(r.roi, 0);
+      });
+      test("record: unknown status and missing stake are errors", () => {
+        throwsOddsError(() => O.summarize([{ status: "won", american: 100, stake: 1 }]));
+        throwsOddsError(() => O.summarize([{ status: "win", american: 100 }]));
+      });
+
+      // ---- Formatting ----
+      test("formatting helpers", () => {
+        eq(O.formatAmerican(184.6), "+185");
+        eq(O.formatAmerican(-109.9), "-110");
+        eq(O.formatPercent(0.52345), "52.3%");
+        eq(O.formatMoney(1234.5), "$1,234.50");
+        eq(O.formatMoney(10, "CAD"), "CA$10.00");
+        eq(O.formatUnits(1.85), "+1.85u");
+        eq(O.formatUnits(-1), "-1.00u");
+        eq(O.formatUnits(0), "0.00u");
+      });
+
+      // ---- Render ----
+      const list = document.getElementById("results");
+      for (const r of results) {
+        const li = document.createElement("li");
+        li.innerHTML = `<span class="${r.ok ? "ok" : "bad"}">${r.ok ? "✓ pass" : "✗ FAIL"}</span> ${r.name}`;
+        if (!r.ok) {
+          const pre = document.createElement("pre");
+          pre.textContent = r.err;
+          li.appendChild(pre);
+        }
+        list.appendChild(li);
+      }
+      const failed = results.filter((r) => !r.ok).length;
+      const summary = document.getElementById("summary");
+      summary.textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} passed`;
+      summary.className = "num " + (failed ? "bad" : "ok");
+      document.title = (failed ? "✗ " : "✓ ") + document.title;
+    </script>
+  </body>
+</html>

@@ -1,0 +1,262 @@
+/*
+  tools.css — layout shared by the calculator pages under /tools/.
+  Load after tokens.css and base.css.
+*/
+
+.tool {
+  padding-block: var(--space-6);
+}
+.tool__intro {
+  margin-top: var(--space-3);
+  max-width: 60ch;
+  color: var(--text-muted);
+}
+
+/* Form on the left, results on the right; stacked on phones. */
+.tool__grid {
+  display: grid;
+  gap: var(--space-5);
+  margin-top: var(--space-5);
+}
+@media (min-width: 860px) {
+  .tool__grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+}
+
+.tool__form {
+  display: grid;
+  gap: var(--space-4);
+}
+.tool__row {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 140px), 1fr));
+}
+.tool__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+}
+
+/* Segmented choice (2-way / 3-way, Kelly fraction, hedge mode) built from radio buttons. */
+.choice {
+  display: inline-flex;
+  flex-wrap: wrap;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+.choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.choice label {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  cursor: pointer;
+}
+.choice input:checked + label {
+  background: var(--accent);
+  color: var(--on-accent);
+}
+.choice input:focus-visible + label {
+  outline: 2px solid var(--focus);
+  outline-offset: -2px;
+}
+.choice-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-1);
+}
+.choice-group legend {
+  padding: 0;
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+  font-weight: 500;
+  color: var(--text-muted);
+}
+
+/* Results panel */
+.results {
+  display: grid;
+  gap: var(--space-4);
+}
+.results__hero {
+  display: grid;
+  gap: var(--space-1);
+}
+.results__big {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  font-size: var(--text-4xl);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--accent); /* 48px = large text; brass passes 3:1 on raised */
+  overflow-wrap: anywhere;
+}
+/* When the big number is a profit or loss, it takes the results colour instead of brass. */
+.results__big.profit-up {
+  color: var(--win);
+}
+.results__big.profit-down {
+  color: var(--loss-text);
+}
+.results__list {
+  display: grid;
+  gap: 0;
+  margin: 0;
+}
+.results__list > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-4);
+  padding-block: var(--space-2);
+  border-bottom: 1px solid var(--divider);
+}
+.results__list dt {
+  color: var(--text-muted);
+}
+.results__list dd {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  text-align: right;
+}
+.results__empty {
+  color: var(--text-muted);
+}
+/* Plain-language verdict line, e.g. "No arb here" or "No edge: skip it". */
+.notice {
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-sm);
+  font-size: var(--text-sm);
+}
+.notice--good {
+  border-color: var(--accent);
+}
+
+/* Parlay legs */
+.legs {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.leg {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: end;
+  gap: var(--space-3);
+}
+.leg__n {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: var(--tap);
+  font-family: var(--font-mono);
+  color: var(--text-muted);
+}
+.icon-btn {
+  display: inline-grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  padding: 0;
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  cursor: pointer;
+}
+.icon-btn:hover {
+  background: var(--surface-hover);
+}
+.icon-btn svg {
+  width: 18px;
+  height: 18px;
+}
+
+/* "How this works" and related tools */
+.howto {
+  margin-top: var(--space-7);
+  max-width: 68ch;
+}
+.howto h2 {
+  margin-bottom: var(--space-3);
+}
+.howto p + p,
+.howto p + ul,
+.howto ul + p {
+  margin-top: var(--space-3);
+}
+.howto ul {
+  padding-left: 1.2em;
+}
+.related {
+  margin-top: var(--space-6);
+}
+.related ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.related a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-pill);
+  color: var(--text);
+  text-decoration: none;
+  font-size: var(--text-sm);
+}
+.related a:hover {
+  border-color: var(--accent);
+}
+
+/* Tools index cards */
+.tool-list {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+  padding: 0;
+  list-style: none;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+}
+.tool-list a {
+  display: grid;
+  gap: var(--space-2);
+  height: 100%;
+  padding: var(--space-5);
+  background: var(--surface);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-md);
+  color: var(--text);
+  text-decoration: none;
+}
+.tool-list a:hover {
+  border-color: var(--accent);
+}
+.tool-list h2 {
+  font-size: var(--text-xl);
+}
+.tool-list p {
+  color: var(--text-muted);
+  font-size: var(--text-sm);
+}
