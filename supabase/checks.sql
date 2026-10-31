@@ -151,6 +151,15 @@ begin
   select count(*) into n from public.pick_stats_by('content_type', p_sport => 'zz-check');
   if n <> 3 then raise exception 'FAIL: pick_stats_by returned % groups, expected 3', n; end if;
 
+  -- A parlay with a pushed leg pays like the book pays it: the pushed leg's
+  -- price drops out. +264 (two -110 legs), one leg pushes: 0.5u wins 0.4533u.
+  update public.parlay_legs set status = 'push' where pick_id = parlay.id and leg_number = 1;
+  update public.parlay_legs set status = 'win'  where pick_id = parlay.id and leg_number = 2;
+  update public.picks set status = 'win' where id = parlay.id;
+  if (select profit_units from public.pick_results where id = parlay.id) <> 0.4533 then
+    raise exception 'FAIL: parlay with a pushed leg paid %', (select profit_units from public.pick_results where id = parlay.id);
+  end if;
+
   -- The admin's own bet, for the privacy checks below.
   insert into public.bets (event_name, market, selection, odds_american, stake)
   values ('Admin bet', 'moneyline', 'X', 100, 10);

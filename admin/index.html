@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Admin · Sharksheet</title>
+    <meta name="robots" content="noindex, nofollow" />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <meta name="theme-color" content="#0B3B2C" />
+
+    <!-- Fonts and styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/tools.css" />
+    <link rel="stylesheet" href="/css/ledger.css" />
+
+    <!-- Scripts (all deferred, run in this order). No money rain on admin pages. -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
+    <script src="/js/config.js" defer></script>
+    <script src="/js/odds.js" defer></script>
+    <script src="/js/teams.js" defer></script>
+    <script src="/js/chips.js" defer></script>
+    <script src="/js/db.js" defer></script>
+    <script src="/js/ledger.js" defer></script>
+    <script src="/js/admin.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/record/">Record</a>
+          <a href="/admin/" aria-current="page">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container page">
+      <p class="label">Admins only</p>
+      <h1>Admin</h1>
+      <p class="status-msg" id="global-msg" role="status"></p>
+
+      <!-- Signed out -->
+      <section class="card section" id="signin" hidden>
+        <h2>Sign in</h2>
+        <p class="muted">We'll email you a one-time sign-in link.</p>
+        <form id="signin-form" class="tool__form" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input class="input" id="signin-email" type="email" autocomplete="email" required />
+          </div>
+          <div class="tool__actions"><button class="btn btn--primary" type="submit">Email me a link</button></div>
+          <p class="status-msg" id="signin-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- Signed in but not an admin -->
+      <section class="card section" id="not-admin" hidden>
+        <h2>Not an admin account</h2>
+        <p class="muted">You're signed in as <span id="not-admin-email"></span>, which can't post or grade picks.</p>
+        <div class="tool__actions"><button class="btn btn--ghost" type="button" data-signout>Sign out</button></div>
+      </section>
+
+      <!-- Admin tools -->
+      <div id="admin" class="admin-grid" hidden>
+        <p class="muted">
+          Signed in as <span id="admin-email"></span>.
+          <button class="btn btn--ghost" type="button" data-signout>Sign out</button>
+        </p>
+
+        <!-- ===== Post a pick ===== -->
+        <section class="card" aria-labelledby="post-h">
+          <h2 id="post-h">Post a pick</h2>
+          <p class="muted">
+            Picks are permanent. Once posted they can't be edited or deleted, only graded. Times are in your time zone.
+          </p>
+          <form id="post-form" class="tool__form" novalidate>
+            <fieldset class="choice-group">
+              <legend>Pick type (chip)</legend>
+              <div class="choice" id="post-type"></div>
+            </fieldset>
+
+            <div class="field">
+              <label for="post-market">Bet</label>
+              <select class="select" id="post-market">
+                <option value="moneyline">Moneyline</option>
+                <option value="spread">Spread</option>
+                <option value="total">Total (over/under)</option>
+                <option value="prop">Prop</option>
+                <option value="parlay">Parlay</option>
+              </select>
+            </div>
+
+            <!-- Single game (everything except parlays) -->
+            <div id="single-box"></div>
+
+            <!-- Parlay legs -->
+            <div id="parlay-box" hidden>
+              <div id="legs" class="admin-grid"></div>
+              <div class="tool__actions" style="margin-top: var(--space-3)">
+                <button class="btn btn--ghost" type="button" id="add-leg">Add leg</button>
+              </div>
+            </div>
+
+            <div class="tool__row">
+              <div class="field">
+                <label for="post-odds">Odds (American)</label>
+                <input class="input num" id="post-odds" inputmode="text" autocomplete="off" placeholder="-110" />
+              </div>
+              <div class="field">
+                <label for="post-units">Units</label>
+                <input class="input num" id="post-units" inputmode="decimal" autocomplete="off" value="1" />
+              </div>
+              <div class="field">
+                <label for="post-book">Best price at</label>
+                <input class="input" id="post-book" autocomplete="off" placeholder="FanDuel" />
+              </div>
+            </div>
+            <p class="muted" id="parlay-odds-hint" hidden></p>
+
+            <div class="field">
+              <label for="post-note">Note (shown on the pick page)</label>
+              <input class="input" id="post-note" autocomplete="off" maxlength="280" />
+            </div>
+
+            <p class="preview-line" id="post-preview" aria-live="polite"></p>
+            <div class="tool__actions"><button class="btn btn--primary" type="submit">Post pick</button></div>
+            <p class="status-msg" id="post-msg" role="status"></p>
+          </form>
+        </section>
+
+        <!-- ===== Pending picks ===== -->
+        <section class="card" aria-labelledby="pending-h">
+          <h2 id="pending-h">Pending picks</h2>
+          <p class="muted">
+            The auto-grader settles moneylines, spreads and totals every 30 minutes. Props and anything it isn't sure
+            about are flagged here for you. Grading by hand needs a reason; it's shown on the pick page.
+          </p>
+          <div id="pending-list"></div>
+        </section>
+
+        <!-- ===== Unmatched team names ===== -->
+        <section class="card" aria-labelledby="unmatched-h">
+          <h2 id="unmatched-h">Unmatched team names</h2>
+          <p class="muted">Names from the scores feed that didn't match a team. Link each one once and it's matched from then on.</p>
+          <div id="unmatched-list"></div>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/1-badge/sharksheet-badge-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <!-- Placeholder: sportsbook affiliate links are not live yet. -->
+        <div class="affiliate-placeholder">Sportsbook links coming soon</div>
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
