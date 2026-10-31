@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Free bet tracker · Sharksheet</title>
+    <meta name="description" content="Log your bets, settle them in one tap, and see your real record, profit and ROI by sport, book and bet type. Free." />
+    <link rel="canonical" href="https://sharksheet.io/tracker/" />
+
+    <!-- Social previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sharksheet" />
+    <meta property="og:title" content="Free bet tracker · Sharksheet" />
+    <meta property="og:description" content="Log your bets and see your real record, profit and ROI. Free." />
+    <meta property="og:url" content="https://sharksheet.io/tracker/" />
+    <meta property="og:image" content="https://sharksheet.io/brand/logo/7-applications/link-preview-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0B3B2C" />
+
+    <!-- Fonts and styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/tools.css" />
+    <link rel="stylesheet" href="/css/ledger.css" />
+
+    <!-- Scripts (all deferred, run in this order) -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js" defer></script>
+    <script src="/js/config.js" defer></script>
+    <script src="/js/odds.js" defer></script>
+    <script src="/js/teams.js" defer></script>
+    <script src="/js/db.js" defer></script>
+    <script src="/js/ledger.js" defer></script>
+    <script src="/js/money-rain.js" defer></script>
+    <script src="/js/tracker.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <picture>
+            <!-- Narrow phones: the primary mark (logo guide: level 2 is for the website header) -->
+            <source media="(max-width: 479px)" srcset="/brand/logo/2-primary/sharksheet-primary-transparent.svg" width="40" height="40" />
+            <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/record/">Record</a>
+          <a href="/tracker/" aria-current="page">Tracker</a>
+          <a href="/tools/">Calculators</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container page">
+      <p class="label">Free · private to you</p>
+      <h1>Bet tracker</h1>
+      <p class="status-msg" id="global-msg" role="status"></p>
+
+      <!-- ===== Signed out ===== -->
+      <section class="card section" id="signin" hidden>
+        <h2 id="signin-h">Sign in to track your bets</h2>
+        <p class="muted">No password. We email you a link; tap it and you're in. Your bets are only visible to you.</p>
+        <form id="signin-form" class="tool__form" novalidate>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input class="input" id="signin-email" type="email" autocomplete="email" required />
+          </div>
+          <label class="check">
+            <input type="checkbox" id="signin-age" required />
+            <span>I'm of legal betting age where I live (21+ in most US states, 19+ in most of Canada).</span>
+          </label>
+          <div class="tool__actions"><button class="btn btn--primary" type="submit">Email me a sign-in link</button></div>
+          <p class="status-msg" id="signin-msg" role="status"></p>
+        </form>
+      </section>
+
+      <!-- ===== Signed in ===== -->
+      <div id="app" hidden>
+        <div class="tracker-bar">
+          <p class="muted">Signed in as <span id="me-email"></span></p>
+          <div class="tool__actions">
+            <button class="btn btn--primary" type="button" id="open-add">Add a bet</button>
+            <button class="btn btn--ghost" type="button" id="export-csv">Export CSV</button>
+            <button class="btn btn--ghost" type="button" id="sign-out">Sign out</button>
+          </div>
+        </div>
+
+        <!-- Empty state -->
+        <div class="notice-box" id="empty" hidden>
+          <p>Log every bet you place and see what's really working: your record, profit and ROI by sport, book and bet type.</p>
+          <div class="tool__actions" style="margin-top: var(--space-3)">
+            <button class="btn btn--primary" type="button" id="empty-add">Add your first bet</button>
+          </div>
+        </div>
+
+        <!-- Headline numbers -->
+        <div class="scoreboard" id="scoreboard" aria-live="polite">
+          <div class="stat"><span class="label">Record</span><span class="stat__value" id="st-record">—</span><span class="stat__note" id="st-record-note">W-L-P</span></div>
+          <div class="stat"><span class="label">Profit</span><span class="stat__value" id="st-profit">—</span><span class="stat__note" id="st-units">&nbsp;</span></div>
+          <div class="stat"><span class="label">ROI</span><span class="stat__value" id="st-roi">—</span><span class="stat__note">profit ÷ money risked</span></div>
+          <div class="stat"><span class="label">Win rate</span><span class="stat__value" id="st-winrate">—</span><span class="stat__note">pushes not counted</span></div>
+        </div>
+
+        <!-- ===== Add a bet ===== -->
+        <section class="card section" id="add-section" aria-labelledby="add-h" hidden>
+          <h2 id="add-h">Add a bet</h2>
+          <p class="notice tail-banner" id="tail-banner" hidden></p>
+          <form id="bet-form" class="tool__form" novalidate>
+            <div class="tool__row">
+              <div class="field">
+                <label for="b-market">Bet type</label>
+                <select class="select" id="b-market">
+                  <option value="moneyline">Moneyline</option>
+                  <option value="spread">Spread</option>
+                  <option value="total">Total (over/under)</option>
+                  <option value="prop">Prop</option>
+                  <option value="parlay">Parlay</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="b-sport">Sport</label>
+                <select class="select" id="b-sport">
+                  <option value="football">Football</option>
+                  <option value="basketball">Basketball</option>
+                  <option value="baseball">Baseball</option>
+                  <option value="hockey">Hockey</option>
+                  <option value="soccer">Soccer</option>
+                  <option value="mma">MMA / boxing</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="b-event">Game or event</label>
+              <input class="input" id="b-event" autocomplete="off" maxlength="120" placeholder="Chiefs at Bills" />
+            </div>
+            <div class="field">
+              <label for="b-selection">Your pick</label>
+              <input class="input" id="b-selection" autocomplete="off" maxlength="200" placeholder="Chiefs +2.5" />
+            </div>
+
+            <!-- Parlay legs: just the odds, to work out the price -->
+            <fieldset class="choice-group" id="b-legs-box" hidden>
+              <legend>Leg odds (to work out the parlay price)</legend>
+              <ol class="legs" id="b-legs"></ol>
+              <div class="tool__actions"><button class="btn btn--ghost" type="button" id="b-add-leg">Add leg</button></div>
+            </fieldset>
+
+            <div class="tool__row">
+              <div class="field">
+                <label for="b-odds">Odds (American)</label>
+                <input class="input num" id="b-odds" inputmode="text" autocomplete="off" placeholder="-110" />
+              </div>
+              <div class="field">
+                <label for="b-stake">Stake (<span data-currency>$</span>)</label>
+                <input class="input num" id="b-stake" inputmode="decimal" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="b-book">Sportsbook</label>
+                <input class="input" id="b-book" autocomplete="off" list="books" maxlength="40" placeholder="FanDuel" />
+                <datalist id="books">
+                  <option value="FanDuel"></option><option value="DraftKings"></option><option value="BetMGM"></option>
+                  <option value="Caesars"></option><option value="ESPN BET"></option><option value="Fanatics"></option>
+                  <option value="bet365"></option><option value="BetRivers"></option><option value="theScore Bet"></option>
+                  <option value="PointsBet"></option><option value="Sports Interaction"></option><option value="Proline+"></option>
+                  <option value="PlayNow"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <p class="preview-line" id="b-preview" aria-live="polite"></p>
+
+            <details>
+              <summary class="muted">More: result so far, date, tags, notes</summary>
+              <div class="tool__form" style="margin-top: var(--space-3)">
+                <div class="tool__row">
+                  <div class="field">
+                    <label for="b-status">Result so far</label>
+                    <select class="select" id="b-status">
+                      <option value="pending">Not settled yet</option>
+                      <option value="win">Win</option>
+                      <option value="loss">Loss</option>
+                      <option value="push">Push</option>
+                      <option value="void">Void</option>
+                      <option value="cashout">Cashed out</option>
+                    </select>
+                  </div>
+                  <div class="field" id="b-cashout-field" hidden>
+                    <label for="b-cashout">Cash-out amount (<span data-currency>$</span>)</label>
+                    <input class="input num" id="b-cashout" inputmode="decimal" autocomplete="off" />
+                  </div>
+                  <div class="field">
+                    <label for="b-placed">Placed</label>
+                    <input class="input" type="datetime-local" id="b-placed" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label for="b-tags">Tags (comma separated)</label>
+                  <input class="input" id="b-tags" autocomplete="off" placeholder="live, same game parlay" />
+                </div>
+                <div class="field">
+                  <label for="b-notes">Notes</label>
+                  <input class="input" id="b-notes" autocomplete="off" maxlength="500" />
+                </div>
+              </div>
+            </details>
+
+            <div class="tool__actions">
+              <button class="btn btn--primary" type="submit">Save bet</button>
+              <button class="btn btn--ghost" type="button" id="b-cancel">Cancel</button>
+            </div>
+            <p class="status-msg" id="b-msg" role="status"></p>
+          </form>
+        </section>
+
+        <!-- ===== Open bets ===== -->
+        <section class="section" aria-labelledby="open-h" id="open-section" hidden>
+          <h2 id="open-h">Open bets</h2>
+          <ul class="bet-list" id="open-list"></ul>
+        </section>
+
+        <!-- ===== Profit chart + breakdown ===== -->
+        <section class="section" aria-labelledby="perf-h" id="perf-section" hidden>
+          <h2 id="perf-h">How you're doing</h2>
+          <div class="charts">
+            <div class="card">
+              <p class="label">Profit over time</p>
+              <div class="chart-box"><canvas id="chart-profit" role="img" aria-label="Profit over time"></canvas></div>
+            </div>
+            <div class="card">
+              <div class="field" style="max-width: 220px">
+                <label for="bd-group">Break down by</label>
+                <select class="select" id="bd-group">
+                  <option value="sport">Sport</option>
+                  <option value="book">Sportsbook</option>
+                  <option value="market">Bet type</option>
+                  <option value="tag">Tag</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table class="table" style="margin-top: var(--space-3)">
+                  <thead>
+                    <tr><th scope="col" id="bd-col">Sport</th><th scope="col">W-L-P</th><th scope="col" class="num">Profit</th><th scope="col" class="num">ROI</th></tr>
+                  </thead>
+                  <tbody id="bd-body"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ===== Settled bets ===== -->
+        <section class="section" aria-labelledby="history-h" id="history-section" hidden>
+          <h2 id="history-h">Settled bets</h2>
+          <ul class="bet-list" id="history-list"></ul>
+        </section>
+
+        <!-- ===== Settings ===== -->
+        <section class="card section" aria-labelledby="settings-h">
+          <h2 id="settings-h">Your settings</h2>
+          <form id="settings-form" class="tool__form" novalidate>
+            <div class="tool__row">
+              <div class="field">
+                <label for="s-unit">1 unit is (<span data-currency>$</span>)</label>
+                <input class="input num" id="s-unit" inputmode="decimal" autocomplete="off" />
+              </div>
+              <div class="field">
+                <label for="s-currency">Currency</label>
+                <select class="select" id="s-currency">
+                  <option value="USD">US dollars</option>
+                  <option value="CAD">Canadian dollars</option>
+                </select>
+              </div>
+            </div>
+            <div class="tool__actions"><button class="btn btn--ghost" type="submit">Save settings</button></div>
+            <p class="status-msg" id="s-msg" role="status"></p>
+          </form>
+        </section>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <!-- Placeholder: sportsbook affiliate links are not live yet. -->
+        <div class="affiliate-placeholder">Sportsbook links coming soon</div>
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>

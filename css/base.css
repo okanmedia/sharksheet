@@ -311,6 +311,7 @@ a:hover {
 }
 .table .num {
   text-align: right;
+  white-space: nowrap;
 }
 
 /* ---------- Chip badges (content types) ---------- */
@@ -536,13 +537,25 @@ a:hover {
   gap: var(--space-4);
   min-height: 64px;
 }
+.site-header__logo {
+  flex: none; /* never squeeze the logo */
+}
 .site-header__logo img {
+  display: block;
   height: 40px;
   width: auto;
 }
 .site-nav {
   display: flex;
   gap: var(--space-4);
+}
+@media (max-width: 400px) {
+  .site-nav {
+    gap: var(--space-3);
+  }
+  .site-nav a {
+    letter-spacing: 0.06em;
+  }
 }
 .site-nav a {
   display: inline-flex;

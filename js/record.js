@@ -61,7 +61,11 @@
     return (
       '<tr data-id="' + p.id + '"' + (newWinIds.has(p.id) ? ' class="row--new"' : "") + ">" +
       '<td><div class="pick-cell"><span class="chip chip--sm" data-chip="' + esc(p.content_type) + '"></span>' +
-      '<div><a href="' + window.Ledger.pickUrl(p.id) + '">' + esc(p.selection) + "</a>" + sub + "</div></div></td>" +
+      '<div><a href="' + window.Ledger.pickUrl(p.id) + '">' + esc(p.selection) + "</a>" + sub + "</div>" +
+      (p.status === "pending" && new Date(p.event_start) > new Date()
+        ? '<a class="btn btn--ghost btn--small" href="/tracker/?tail=' + p.id + '" aria-label="Tail pick ' + p.id + ' in your tracker">Tail</a>'
+        : "") +
+      "</div></td>" +
       '<td class="num">' + window.Odds.formatAmerican(p.odds_american) + "</td>" +
       '<td class="num">' + Number(p.units) + "u</td>" +
       '<td><span class="result-cell">' + resultHtml + "</span></td>" +

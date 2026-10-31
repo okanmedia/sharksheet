@@ -100,6 +100,13 @@
     window.Chips.renderAll(card);
     facts(p);
     setupShare(p);
+    // "Tail this pick": log it in your own tracker. Only until the game starts.
+    if (new Date(p.event_start) > new Date()) {
+      const tail = $("tail-btn");
+      tail.href = "/tracker/?tail=" + p.id;
+      tail.hidden = false;
+      $("share-btn").className = "btn btn--ghost";
+    }
 
     if (p.status === "loss") {
       card.insertAdjacentHTML("beforeend", window.Ledger.stamp("loss"));

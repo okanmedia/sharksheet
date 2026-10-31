@@ -1,16 +1,20 @@
-# Going live on Netlify (Phase 3)
+# Going live on Netlify
 
 You need: the Supabase project from Phase 2, a GitHub account, a Netlify account, and a free The Odds API key.
 
-## 1. Update the database (only if you ran schema.sql before Phase 3)
+## 1. Update the database (only if you ran schema.sql before this phase)
 
-Phase 3 fixes how a winning parlay with a pushed leg is paid. In Supabase → SQL Editor, run:
+A fresh `schema.sql` already has everything. If you ran it earlier, run each of these that you haven't run yet, in order. For each one, run the `cat` command, copy the output, paste it into Supabase → SQL Editor, and click Run:
 
 ```
 cat ~/sharksheet/supabase/migrations/002-parlay-push-pricing.sql
+cat ~/sharksheet/supabase/migrations/003-bet-breakdown.sql
 ```
 
-Copy the output, paste it, and Run. Then run `checks.sql` again; it should still say **All checks passed**.
+- `002`: pays a winning parlay with a pushed leg correctly (Phase 3).
+- `003`: the tracker's breakdown by sport, book, bet type and tag (Phase 4).
+
+Both are safe to run twice. Then run `checks.sql` again; it should still say **All checks passed**.
 
 ## 2. Put the public Supabase values in the site
 
@@ -57,7 +61,13 @@ The admin sign-in only works for accounts that already exist, so strangers can't
    ```
 3. Open `https://YOUR-SITE.netlify.app/admin/`, enter your email, and click the link in the email.
 
-## 6. Try it
+## 6. Bet tracker sign-ups
+
+Anyone can sign up for the tracker at /tracker/ with a magic link. In Supabase → **Authentication → Sign In / Providers**, keep **Allow new users to sign up** turned on. The /admin page never creates accounts.
+
+Before you announce the tracker, set up your own email sender (Supabase → Authentication → Emails → SMTP Settings). The built-in sender only allows a few emails per hour.
+
+## 7. Try it
 
 - **Post a test pick** in /admin. Choose a game that starts later today. **It's permanent.** Every pick you post stays on the public record, so make it a real pick.
 - Open **/record/** and the pick's link (**/pick/1**).

@@ -215,6 +215,15 @@ begin
     raise exception 'FAIL: bet_stats returned %', s;
   end if;
 
+  -- Breakdown by tag: a bet with two tags counts under each; untagged shows as '(no tag)'.
+  insert into public.bets (event_name, market, selection, odds_american, stake, status, tags, book)
+  values ('Tagged', 'moneyline', 'X', 200, 10, 'win', array['nba', 'live'], 'FanDuel');
+  select count(*) into n from public.bet_stats_by('tag');
+  if n <> 3 then raise exception 'FAIL: bet_stats_by(tag) returned % groups, expected 3', n; end if;
+  if (select profit from public.bet_stats_by('book') where group_key = 'FanDuel') <> 20.00 then
+    raise exception 'FAIL: bet_stats_by(book) profit is wrong';
+  end if;
+
   -- Can't put a bet in someone else's name.
   begin
     insert into public.bets (user_id, event_name, market, selection, odds_american, stake)

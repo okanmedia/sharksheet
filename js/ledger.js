@@ -34,7 +34,7 @@
     { value: "arb", label: "Arb" },
   ];
 
-  const STATUS_LABEL = { pending: "Pending", win: "Win", loss: "Loss", push: "Push", void: "Void" };
+  const STATUS_LABEL = { pending: "Pending", win: "Win", loss: "Loss", push: "Push", void: "Void", cashout: "Cashed out" };
 
   const whenFmt = new Intl.DateTimeFormat("en-US", {
     weekday: "short",
@@ -82,9 +82,10 @@
   }
 
   function result(status) {
-    const letter = { win: "W", loss: "L", push: "P", void: "V" }[status];
+    const letter = { win: "W", loss: "L", push: "P", void: "V", cashout: "C" }[status];
     if (!letter) return '<span class="result result--pending" title="Pending">·</span>';
-    return '<span class="result result--' + status + '" title="' + STATUS_LABEL[status] + '">' + letter + "</span>";
+    const cls = status === "cashout" ? "push" : status; // cash-outs use the neutral push colour
+    return '<span class="result result--' + cls + '" title="' + STATUS_LABEL[status] + '">' + letter + "</span>";
   }
 
   function profitText(pick) {

@@ -38,10 +38,15 @@
     <header class="site-header">
       <div class="container">
         <a class="site-header__logo" href="/" aria-label="Sharksheet home">
-          <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          <picture>
+            <!-- Narrow phones: the primary mark (logo guide: level 2 is for the website header) -->
+            <source media="(max-width: 479px)" srcset="/brand/logo/2-primary/sharksheet-primary-transparent.svg" width="40" height="40" />
+            <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          </picture>
         </a>
         <nav class="site-nav" aria-label="Main">
           <a href="/record/">Record</a>
+          <a href="/tracker/">Tracker</a>
           <a href="/tools/" aria-current="page">Calculators</a>
         </nav>
       </div>
@@ -111,7 +116,7 @@
 
     <footer class="site-footer">
       <div class="container">
-        <img class="site-footer__badge" src="/brand/logo/1-badge/sharksheet-badge-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
         <!-- Placeholder: sportsbook affiliate links are not live yet. -->
         <div class="affiliate-placeholder">Sportsbook links coming soon</div>
         <p>
