@@ -1,0 +1,453 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Brand guide · Sharksheet</title>
+    <meta
+      name="description"
+      content="The Sharksheet brand: Monte Carlo palette, type, logo usage, chip badges and the pick card."
+    />
+    <link rel="canonical" href="https://sharksheet.io/brand-guide.html" />
+    <meta name="robots" content="noindex" />
+    <link rel="icon" href="/brand/logo/4-monogram/sharksheet-monogram-transparent.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#0B3B2C" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap"
+    />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+
+    <style>
+      /* Brand-guide-only layout. */
+      main {
+        padding-block: var(--space-6);
+      }
+      section {
+        margin-top: var(--space-8);
+      }
+      section > h2 {
+        margin-bottom: var(--space-2);
+      }
+      section > .lead {
+        margin-bottom: var(--space-5);
+        color: var(--text-muted);
+        max-width: 62ch;
+      }
+      .grid {
+        display: grid;
+        gap: var(--space-4);
+        grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+      }
+      .cards-row {
+        display: grid;
+        gap: var(--space-6);
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+        justify-items: center;
+      }
+      .cards-row figure {
+        width: 100%;
+        max-width: 440px;
+      }
+      .cards-row figcaption {
+        margin-top: var(--space-3);
+        text-align: center;
+      }
+
+      /* Palette swatches */
+      .swatch {
+        border: 1px solid var(--divider);
+        border-radius: var(--radius-md);
+        overflow: hidden;
+        background: var(--surface);
+      }
+      .swatch__chip {
+        height: 88px;
+        border-bottom: 1px solid var(--divider);
+      }
+      .swatch__body {
+        padding: var(--space-3) var(--space-4);
+        font-size: var(--text-sm);
+      }
+      .swatch__name {
+        font-weight: 500;
+        font-size: var(--text-base);
+      }
+
+      /* Type specimen rows */
+      .type-row {
+        display: grid;
+        gap: var(--space-1) var(--space-5);
+        grid-template-columns: minmax(0, 1fr);
+        padding-block: var(--space-4);
+        border-bottom: 1px solid var(--divider);
+      }
+      @media (min-width: 720px) {
+        .type-row {
+          grid-template-columns: 200px minmax(0, 1fr);
+          align-items: baseline;
+        }
+      }
+
+      /* Logo tiles */
+      .logo-tile {
+        display: grid;
+        gap: var(--space-3);
+        align-content: start;
+      }
+      .logo-tile__art {
+        display: grid;
+        place-items: center;
+        aspect-ratio: 1;
+        padding: var(--space-4);
+        border: 1px solid var(--divider);
+        border-radius: var(--radius-md);
+        background: var(--emerald);
+      }
+      .logo-tile__art--ivory {
+        background: var(--ivory);
+      }
+      .logo-tile__art--wide {
+        aspect-ratio: 16 / 9;
+      }
+      .logo-tile__art img {
+        max-height: 100%;
+        width: auto;
+      }
+      .logo-tile p {
+        font-size: var(--text-sm);
+        color: var(--text-muted);
+      }
+
+      /* Badge table */
+      .chip-sizes {
+        display: flex;
+        align-items: center;
+        gap: var(--space-4);
+      }
+
+      /* Do / don't */
+      .dodont {
+        display: grid;
+        gap: var(--space-3);
+        align-content: start;
+        padding: var(--space-4);
+      }
+      .dodont__tag {
+        display: inline-flex;
+        align-items: center;
+        gap: var(--space-2);
+      }
+      .dodont__tag svg {
+        width: 18px;
+        height: 18px;
+      }
+      .dodont__demo {
+        display: grid;
+        place-items: center;
+        min-height: 140px;
+        padding: var(--space-4);
+        border-radius: var(--radius-sm);
+        background: var(--emerald);
+        overflow: hidden;
+      }
+      .dodont__demo img {
+        height: 64px;
+        width: auto;
+      }
+      .stretched {
+        transform: scaleX(1.6);
+      }
+      .recoloured {
+        filter: hue-rotate(160deg);
+      }
+      .sample-tag {
+        display: inline-block;
+        margin-bottom: var(--space-4);
+      }
+    </style>
+  </head>
+
+  <body>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/tools/">Tools</a>
+          <a href="/record/">Record</a>
+        </nav>
+      </div>
+    </header>
+
+    <main class="container">
+      <p class="label">Monte Carlo · brand guide</p>
+      <h1>The house style</h1>
+      <p class="muted" style="margin-top: var(--space-3); max-width: 62ch">
+        Old-school card room: emerald felt, ivory cards, polished brass. Green means money. Everything here
+        reads in half a second on a phone.
+      </p>
+
+      <!-- ===== Sample pick card (needs approval before the rest of Phase 1) ===== -->
+      <section aria-labelledby="pick-h">
+        <h2 id="pick-h">Pick card</h2>
+        <p class="lead">
+          Same layout win or lose. The payout is the hero. Winners get the brass PAID stamp, losers a muted BUST
+          stamp.
+        </p>
+        <p class="label sample-tag">Sample picks · not real</p>
+
+        <div class="cards-row">
+          <!-- WIN version -->
+          <figure>
+            <article class="pick-card" aria-label="Sample pick: Lakers moneyline, won">
+              <div class="pick-card__face">
+                <span class="pick-card__corner pick-card__corner--tl" aria-hidden="true">
+                  A<svg viewBox="0 0 24 24"><path d="M12 2C9 6 3 9.5 3 14a4.5 4.5 0 0 0 7.6 3.3L9.5 22h5l-1.1-4.7A4.5 4.5 0 0 0 21 14c0-4.5-6-8-9-12z" /></svg>
+                </span>
+                <span class="pick-card__corner pick-card__corner--br" aria-hidden="true">
+                  A<svg viewBox="0 0 24 24"><path d="M12 2C9 6 3 9.5 3 14a4.5 4.5 0 0 0 7.6 3.3L9.5 22h5l-1.1-4.7A4.5 4.5 0 0 0 21 14c0-4.5-6-8-9-12z" /></svg>
+                </span>
+
+                <span class="chip chip--lg" data-chip="straight"></span>
+                <p class="label">NBA · Tue · 7:30 PM ET</p>
+                <div class="pick-card__teams">
+                  <span class="team-logo"><img src="/media/team-logos/nba/lal-128.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /></span>
+                  Lakers <span class="at">at</span> Celtics
+                  <span class="team-logo"><img src="/media/team-logos/nba/bos-128.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /></span>
+                </div>
+                <div class="rule" style="margin-block: var(--space-2); width: 60%"><span></span></div>
+                <p class="pick-card__selection">Lakers to win</p>
+                <p class="pick-card__odds">+185 <small>best payout at FanDuel</small></p>
+                <div>
+                  <p class="muted">A $100 bet pays</p>
+                  <p class="pick-card__payout">$285</p>
+                </div>
+                <p class="pick-card__meta">
+                  <span class="num">1u</span>
+                  <span class="num profit-up">+1.85u</span>
+                  <span>Posted 2:14 PM ET · 5h before tip</span>
+                </p>
+              </div>
+              <span class="stamp stamp--paid" aria-label="Result: paid">Paid</span>
+            </article>
+            <figcaption class="label">Win · PAID</figcaption>
+          </figure>
+
+          <!-- LOSS version: identical layout -->
+          <figure>
+            <article class="pick-card" aria-label="Sample pick: Oilers and Maple Leafs over 6.5, lost">
+              <div class="pick-card__face">
+                <span class="pick-card__corner pick-card__corner--tl" aria-hidden="true">
+                  A<svg viewBox="0 0 24 24"><path d="M12 2C9 6 3 9.5 3 14a4.5 4.5 0 0 0 7.6 3.3L9.5 22h5l-1.1-4.7A4.5 4.5 0 0 0 21 14c0-4.5-6-8-9-12z" /></svg>
+                </span>
+                <span class="pick-card__corner pick-card__corner--br" aria-hidden="true">
+                  A<svg viewBox="0 0 24 24"><path d="M12 2C9 6 3 9.5 3 14a4.5 4.5 0 0 0 7.6 3.3L9.5 22h5l-1.1-4.7A4.5 4.5 0 0 0 21 14c0-4.5-6-8-9-12z" /></svg>
+                </span>
+
+                <span class="chip chip--lg" data-chip="sharp"></span>
+                <p class="label">NHL · Sat · 7:00 PM ET</p>
+                <div class="pick-card__teams">
+                  <span class="team-logo"><img src="/media/team-logos/nhl/edm-128.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /></span>
+                  Oilers <span class="at">at</span> Maple Leafs
+                  <span class="team-logo"><img src="/media/team-logos/nhl/tor-128.webp" alt="" width="128" height="128" loading="lazy" decoding="async" /></span>
+                </div>
+                <div class="rule" style="margin-block: var(--space-2); width: 60%"><span></span></div>
+                <p class="pick-card__selection">Over 6.5 goals</p>
+                <p class="pick-card__odds">−110 <small>best payout at BetMGM</small></p>
+                <div>
+                  <p class="muted">A $100 bet pays</p>
+                  <p class="pick-card__payout">$190.91</p>
+                </div>
+                <p class="pick-card__meta">
+                  <span class="num">1u</span>
+                  <span class="num profit-down">−1.00u</span>
+                  <span>Posted 11:02 AM ET · 8h before puck drop</span>
+                </p>
+              </div>
+              <span class="stamp stamp--bust" aria-label="Result: bust">Bust</span>
+            </article>
+            <figcaption class="label">Loss · BUST</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <!-- ===== Palette ===== -->
+      <section aria-labelledby="palette-h">
+        <h2 id="palette-h">Palette</h2>
+        <p class="lead">Emerald, ivory and brass do 95% of the work. Brass is the only accent and never means win.</p>
+        <div class="grid">
+          <div class="swatch"><div class="swatch__chip" style="background: var(--emerald)"></div><div class="swatch__body"><p class="swatch__name">Emerald</p><p class="num muted">#0B3B2C</p><p class="muted">Page background</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--emerald-raised)"></div><div class="swatch__body"><p class="swatch__name">Emerald raised</p><p class="num muted">#134A38</p><p class="muted">Cards, panels</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--emerald-high)"></div><div class="swatch__body"><p class="swatch__name">Emerald high</p><p class="num muted">#1C5A45</p><p class="muted">Hover, dividers</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--ivory)"></div><div class="swatch__body"><p class="swatch__name">Ivory</p><p class="num muted">#F6F0E1</p><p class="muted">Primary text · 11:1 on emerald</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--ivory-muted)"></div><div class="swatch__body"><p class="swatch__name">Ivory muted</p><p class="num muted">#9DB5A8</p><p class="muted">Secondary text · 5.7:1</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--brass)"></div><div class="swatch__body"><p class="swatch__name">Brass</p><p class="num muted">#B8893B</p><p class="muted">Logo, badges, buttons · ink text on it</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--brass-light)"></div><div class="swatch__body"><p class="swatch__name">Brass light</p><p class="num muted">#D2A65A</p><p class="muted">Hover, links · 5.6:1</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--ink)"></div><div class="swatch__body"><p class="swatch__name">Ink black</p><p class="num muted">#111111</p><p class="muted">Depth, footer, text on brass</p></div></div>
+        </div>
+
+        <h3 style="margin-top: var(--space-6)">Results only</h3>
+        <p class="muted" style="margin-block: var(--space-2) var(--space-4)">
+          Only on W/L/P marks, record stats and profit figures.
+        </p>
+        <div class="grid">
+          <div class="swatch"><div class="swatch__chip" style="background: var(--win)"></div><div class="swatch__body"><p class="swatch__name">Win</p><p class="num muted">#4CC27E</p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--loss)"></div><div class="swatch__body"><p class="swatch__name">Loss</p><p class="num muted">#C8414B</p><p class="muted">Fills only. Text uses <span class="num profit-down">#F49EA3</span></p></div></div>
+          <div class="swatch"><div class="swatch__chip" style="background: var(--push)"></div><div class="swatch__body"><p class="swatch__name">Push / void</p><p class="num muted">#9DB5A8</p></div></div>
+        </div>
+        <p style="margin-top: var(--space-4); display: flex; gap: var(--space-2); align-items: center">
+          <span class="result result--win" aria-label="Win">W</span>
+          <span class="result result--win" aria-label="Win">W</span>
+          <span class="result result--loss" aria-label="Loss">L</span>
+          <span class="result result--push" aria-label="Push">P</span>
+          <span class="result result--win" aria-label="Win">W</span>
+          <span class="num profit-up" style="margin-left: var(--space-3)">+2.62u</span>
+        </p>
+      </section>
+
+      <!-- ===== Type ===== -->
+      <section aria-labelledby="type-h">
+        <h2 id="type-h">Type</h2>
+        <p class="lead">Playfair for headlines in sentence case. Oswald for small labels. Inter for reading. Every number in JetBrains Mono.</p>
+        <div class="type-row"><span class="label">Playfair 700 · 48</span><span style="font-family: var(--font-display); font-weight: 700; font-size: var(--text-4xl); line-height: 1.1">Best payouts tonight</span></div>
+        <div class="type-row"><span class="label">Playfair 600 · 28</span><span style="font-family: var(--font-display); font-weight: 600; font-size: var(--text-2xl)">The house has a tell</span></div>
+        <div class="type-row"><span class="label">Oswald 600 · 18</span><span class="label label--brass">Sharp picks · Best payouts</span></div>
+        <div class="type-row"><span class="label">Inter 400 · 16</span><span>Find where to get the best price on every game in your state or province.</span></div>
+        <div class="type-row"><span class="label">Inter 500 · 14</span><span style="font-weight: 500; font-size: var(--text-sm)">Posted 2:14 PM ET · 5h before tip</span></div>
+        <div class="type-row"><span class="label">Mono 700 · 72</span><span class="pick-card__payout">$285</span></div>
+        <div class="type-row"><span class="label">Mono 600 · 22</span><span class="num" style="font-weight: 600; font-size: var(--text-xl)">+185 · −110 · 2.85 · 42–31–2</span></div>
+      </section>
+
+      <!-- ===== Logo usage ===== -->
+      <section aria-labelledby="logo-h">
+        <h2 id="logo-h">Logo</h2>
+        <p class="lead">
+          Use the files in <code>/brand/logo/</code> exactly as they are. <code>-dark</code> on emerald, <code>-light</code> on ivory,
+          <code>-transparent</code> over anything else. Never crop away the gold $ eye.
+        </p>
+        <div class="grid">
+          <div class="logo-tile">
+            <div class="logo-tile__art logo-tile__art--wide"><img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Horizontal lockup" width="240" height="70" /></div>
+            <p><strong>Horizontal lockup</strong> · site header, email</p>
+          </div>
+          <div class="logo-tile">
+            <div class="logo-tile__art"><img src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="Primary mark" width="160" height="160" /></div>
+            <p><strong>Primary mark</strong> · app icon, share image, 180/192/512 icons</p>
+          </div>
+          <div class="logo-tile">
+            <div class="logo-tile__art"><img src="/brand/logo/1-badge/sharksheet-badge-transparent.svg" alt="Full badge" width="160" height="160" /></div>
+            <p><strong>Full badge</strong> · footer, about page, PAID celebration</p>
+          </div>
+          <div class="logo-tile">
+            <div class="logo-tile__art"><img src="/brand/logo/3-shark/sharksheet-shark-transparent.svg" alt="Shark mark" width="160" height="160" /></div>
+            <p><strong>Shark</strong> · loading spinner, empty states, small decoration</p>
+          </div>
+          <div class="logo-tile">
+            <div class="logo-tile__art"><img src="/brand/logo/4-monogram/sharksheet-monogram-transparent.svg" alt="Monogram" width="120" height="120" /></div>
+            <p><strong>Monogram</strong> · favicon and anything under 32px</p>
+          </div>
+          <div class="logo-tile">
+            <div class="logo-tile__art logo-tile__art--ivory logo-tile__art--wide"><img src="/brand/logo/6-lockups/sharksheet-horizontal-light.svg" alt="Horizontal lockup, light" width="240" height="70" /></div>
+            <p><strong>Light version</strong> · emails, print</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Badges ===== -->
+      <section aria-labelledby="badges-h">
+        <h2 id="badges-h">Chip badges</h2>
+        <p class="lead">One chip geometry for every content type: brass notched rim, emerald centre, ivory icon, label on the rim.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Content type</th><th scope="col">Chip (96 · 56 · 36)</th><th scope="col">File</th></tr></thead>
+            <tbody>
+              <tr><td>Parlay of the week</td><td><div class="chip-sizes"><span class="chip chip--lg" data-chip="parlay"></span><span class="chip" data-chip="parlay"></span><span class="chip chip--sm" data-chip="parlay"></span></div></td><td><code>/brand/badges/parlay.svg</code></td></tr>
+              <tr><td>Sharp bet</td><td><div class="chip-sizes"><span class="chip chip--lg" data-chip="sharp"></span><span class="chip" data-chip="sharp"></span><span class="chip chip--sm" data-chip="sharp"></span></div></td><td><code>/brand/badges/sharp.svg</code></td></tr>
+              <tr><td>Player prop</td><td><div class="chip-sizes"><span class="chip chip--lg" data-chip="prop"></span><span class="chip" data-chip="prop"></span><span class="chip chip--sm" data-chip="prop"></span></div></td><td><code>/brand/badges/prop.svg</code></td></tr>
+              <tr><td>Arb</td><td><div class="chip-sizes"><span class="chip chip--lg" data-chip="arb"></span><span class="chip" data-chip="arb"></span><span class="chip chip--sm" data-chip="arb"></span></div></td><td><code>/brand/badges/arb.svg</code></td></tr>
+              <tr><td>Straight pick</td><td><div class="chip-sizes"><span class="chip chip--lg" data-chip="straight"></span><span class="chip" data-chip="straight"></span><span class="chip chip--sm" data-chip="straight"></span></div></td><td><code>/brand/badges/straight.svg</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- ===== Components ===== -->
+      <section aria-labelledby="ui-h">
+        <h2 id="ui-h">Buttons and fields</h2>
+        <p class="lead">Brass buttons carry ink text. Inputs sit recessed on emerald with an ivory-muted border.</p>
+        <div class="card" style="display: grid; gap: var(--space-4); max-width: 520px">
+          <div style="display: flex; flex-wrap: wrap; gap: var(--space-3)">
+            <button class="btn btn--primary" type="button">Calculate</button>
+            <button class="btn btn--ghost" type="button">Copy result</button>
+          </div>
+          <div class="field">
+            <label for="demo-odds">Odds (American)</label>
+            <input id="demo-odds" class="input num" inputmode="decimal" value="+185" />
+          </div>
+          <div class="field">
+            <label for="demo-stake">Stake</label>
+            <input id="demo-stake" class="input num" inputmode="decimal" value="abc" aria-invalid="true" aria-describedby="demo-stake-err" />
+            <p id="demo-stake-err" class="field-error">Enter a stake in dollars, like 25.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ===== Do / don't ===== -->
+      <section aria-labelledby="dd-h">
+        <h2 id="dd-h">Do and don't</h2>
+        <div class="grid">
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>Do</span>
+            <div class="dodont__demo"><img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Logo used correctly" width="219" height="64" /></div>
+            <p class="muted">Use the logo file as supplied, with clear space around it.</p>
+          </div>
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>Don't</span>
+            <div class="dodont__demo"><img class="stretched" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="Logo stretched (wrong)" width="64" height="64" /></div>
+            <p class="muted">Stretch, rotate, recolour or add effects.</p>
+          </div>
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>Don't</span>
+            <div class="dodont__demo"><img class="recoloured" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="Logo recoloured (wrong)" width="64" height="64" /></div>
+            <p class="muted">Swap the brass or emerald for other colours.</p>
+          </div>
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M4 12l5 5L20 6" /></svg>Do say</span>
+            <p style="font-family: var(--font-display); font-size: var(--text-xl)">"Best payout tonight is at FanDuel."</p>
+            <p class="muted">Plain language. Confident, never pushy.</p>
+          </div>
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>Don't say</span>
+            <p style="font-family: var(--font-display); font-size: var(--text-xl)">"Guaranteed lock. Can't lose."</p>
+            <p class="muted">Never promise wins. Skip jargon like "+EV" and "line shopping".</p>
+          </div>
+          <div class="card dodont">
+            <span class="dodont__tag label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" /></svg>Don't</span>
+            <p><span class="num" style="color: var(--brass-light); font-size: var(--text-xl)">+1.85u</span></p>
+            <p class="muted">Use brass to show a win. Wins are green; brass is the brand.</p>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/1-badge/sharksheet-badge-transparent.svg" alt="" width="96" height="96" loading="lazy" />
+        <div class="affiliate-placeholder">Sportsbook links coming soon</div>
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+
+    <script src="/js/chips.js" defer></script>
+  </body>
+</html>

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200" role="img" aria-labelledby="chip-prop-title">
+  <title id="chip-prop-title">Player prop</title>
+  <!-- Sharksheet content-type chip. Shared geometry: brass rim, emerald inserts, emerald centre, ivory icon.
+       Label text uses Oswald when the SVG is inlined in a page (js/chips.js); as an <img> it falls back to a narrow sans. -->
+  <defs><path id="chip-prop-arc" d="M23 100a77 77 0 0 1 154 0"/></defs>
+  <circle cx="100" cy="100" r="98" fill="#B8893B"/>
+  <g fill="#0B3B2C">
+      <rect x="89" y="4" width="22" height="13" rx="3" transform="rotate(100 100 100)"/>
+      <rect x="89" y="4" width="22" height="13" rx="3" transform="rotate(140 100 100)"/>
+      <rect x="89" y="4" width="22" height="13" rx="3" transform="rotate(180 100 100)"/>
+      <rect x="89" y="4" width="22" height="13" rx="3" transform="rotate(220 100 100)"/>
+      <rect x="89" y="4" width="22" height="13" rx="3" transform="rotate(260 100 100)"/>
+  </g>
+  <text font-family="Oswald, 'Arial Narrow', 'Liberation Sans Narrow', sans-serif" font-weight="600" font-size="19" letter-spacing="2.5" fill="#111111">
+    <textPath href="#chip-prop-arc" startOffset="50%" text-anchor="middle">PLAYER PROP</textPath>
+  </text>
+  <circle cx="100" cy="100" r="68" fill="#0B3B2C"/>
+  <circle cx="100" cy="100" r="62" fill="none" stroke="#B8893B" stroke-width="2"/>
+    <path d="M86 70l-22 12 9 18 9-5v40h36V95l9 5 9-18-22-12c-2 8-7 12-14 12s-12-4-14-12z"
+      fill="none" stroke="#F6F0E1" stroke-width="6" stroke-linejoin="round"/>
+</svg>
