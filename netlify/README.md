@@ -10,11 +10,17 @@ A fresh `schema.sql` already has everything. If you ran it earlier, run each of 
 cat ~/sharksheet/supabase/migrations/002-parlay-push-pricing.sql
 cat ~/sharksheet/supabase/migrations/003-bet-breakdown.sql
 cat ~/sharksheet/supabase/migrations/004-odds.sql
+cat ~/sharksheet/supabase/migrations/005-odds-board.sql
+cat ~/sharksheet/supabase/migrations/006-odds-tools.sql
+cat ~/sharksheet/supabase/migrations/007-more-sports.sql
+cat ~/sharksheet/supabase/seed-mls.sql
 ```
 
 - `002`: pays a winning parlay with a pushed leg correctly (Phase 3).
 - `003`: the tracker's breakdown by sport, book, bet type and tag (Phase 4).
 - `004`: live odds tables (merge step M2).
+- `005`: the odds list (M3). `006`: the +EV finder and market board (M4).
+- `007`: MLS draws, and UFC/boxing fighters added automatically (M5). Then `seed-mls.sql` adds the 30 MLS clubs.
 
 All are safe to run twice. Then run `checks.sql` again; it should still say **All checks passed**.
 
@@ -81,14 +87,14 @@ Before you announce the tracker, set up your own email sender (Supabase → Auth
 
 ## Live odds: how they're collected, and what they cost
 
-Every 5 minutes the `ingest-odds` function checks whether each odds service is due (see the poll settings above), asks it for the next 7 days of NFL, NBA, MLB and NHL lines, and saves them. Only sportsbooks on our licensed list are kept; offshore books are dropped before they reach the database. Price history is kept for 30 days after each game.
+Every 5 minutes the `ingest-odds` function checks whether each odds service is due (see the poll settings above), asks it for the next 7 days of NFL, NBA, MLB, NHL, MLS, UFC and boxing lines, and saves them. Only sportsbooks on our licensed list are kept; offshore books are dropped before they reach the database. Price history is kept for 30 days after each game.
 
 Credits (check current prices on each site before choosing a plan):
 - **The Odds API:** each league check costs 3 credits (Canadian books) or 9 (with US books). Leagues out of season are skipped for free. Every 30 minutes for 2 in-season leagues with US books is about 26,000 credits a month, so the free 500 is not enough for live odds.
 - **SportsGameOdds:** priced by plan; see sportsgameodds.com.
 - **To preview without paying:** set `ODDS_PROVIDERS` to `sample`.
 
-Logs: Netlify → Logs → Functions → ingest-odds. Team names a service spells differently show up in /admin under "Unmatched team names"; link them once.
+Logs: Netlify → Logs → Functions → ingest-odds. Team names a service spells differently show up in /admin under "Unmatched team names"; link them once. UFC and boxing fighters are added automatically the first time a service lists them (they show their initials until you add photos); fights are always graded by hand in /admin, because the scores feed doesn't cover them.
 
 ## How grading works
 

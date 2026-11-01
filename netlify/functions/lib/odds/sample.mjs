@@ -9,7 +9,7 @@
 */
 
 export const provider = "sample";
-export const leagues = ["nfl", "nba", "mlb", "nhl"];
+export const leagues = ["nfl", "nba", "mlb", "nhl", "mls"]; // no sample fights: made-up fighters would be added as real names
 
 const US = ["fanduel", "draftkings", "betmgm", "caesars", "fanatics", "thescore", "betrivers", "bet365"];
 const CA = ["playnow", "proline-olg", "sportsinteraction-on", "bet99-on", "betmgm-on"];
@@ -19,6 +19,7 @@ const SHAPE = {
   nba: { perDay: 5, total: 226.5, spreadPer10: 3 },
   mlb: { perDay: 4, total: 8.5, spreadPer10: 0 }, // run line is always ±1.5
   nhl: { perDay: 4, total: 6.5, spreadPer10: 0 }, // puck line is always ±1.5
+  mls: { perDay: 3, total: 2.5, spreadPer10: 0, draw: true }, // 3-way moneyline, ±0.5 handicap
 };
 const HOURS_AGO = [48, 36, 24, 12, 6, 2, 0];
 
@@ -61,14 +62,17 @@ export function sampleRounds(teams, now = new Date()) {
           if (starts.getTime() - h * 3600e3 > now.getTime() + 7 * 86400e3) return;
           const p = Math.min(0.85, Math.max(0.15, baseP + drift * (i / (HOURS_AGO.length - 1))));
           const ml = [], sp = [], to = [];
-          const fairSpread = shape.spreadPer10 ? -Math.round(((p - 0.5) * 10 * shape.spreadPer10) * 2) / 2 : (p >= 0.5 ? -1.5 : 1.5);
+          const fairSpread = shape.spreadPer10 ? -Math.round(((p - 0.5) * 10 * shape.spreadPer10) * 2) / 2 : shape.draw ? (p >= 0.5 ? -0.5 : 0.5) : (p >= 0.5 ? -1.5 : 1.5);
+          const drawP = shape.draw ? 0.26 : 0; // soccer: about a quarter of games end level
           for (const b of books) {
             const n = bookNoise[b];
             const pb = Math.min(0.9, Math.max(0.1, p + n.p));
-            ml.push({ book_id: b, outcome: "home", price: price(pb, n.m / 2), line: null });
-            ml.push({ book_id: b, outcome: "away", price: price(1 - pb, n.m / 2), line: null });
+            // With a draw, the two teams share what's left (home keeps its share of the rest).
+            ml.push({ book_id: b, outcome: "home", price: price(pb * (1 - drawP), n.m / 2), line: null });
+            ml.push({ book_id: b, outcome: "away", price: price((1 - pb) * (1 - drawP), n.m / 2), line: null });
+            if (drawP) ml.push({ book_id: b, outcome: "draw", price: price(drawP, n.m / 2), line: null });
             const homeLine = fairSpread + (shape.spreadPer10 && n.line > 0.8 ? 0.5 : 0);
-            const spP = shape.spreadPer10 ? 0.5 : p >= 0.5 ? 0.38 : 0.62; // run/puck line pays plus or minus
+            const spP = shape.spreadPer10 ? 0.5 : shape.draw ? (p >= 0.5 ? 0.42 : 0.58) : p >= 0.5 ? 0.38 : 0.62; // run/puck line / handicap
             sp.push({ book_id: b, outcome: "home", price: price(spP + n.p / 2, n.m / 2), line: homeLine });
             sp.push({ book_id: b, outcome: "away", price: price(1 - spP - n.p / 2, n.m / 2), line: -homeLine });
             const total = shape.total + (n.line > 0.85 ? 0.5 : n.line < 0.1 ? -0.5 : 0);

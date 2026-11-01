@@ -23,16 +23,26 @@ const BOOK_MAP = {
   circa: "circa",
 };
 
-const LEAGUE_IDS = { nfl: "NFL", nba: "NBA", mlb: "MLB", nhl: "NHL" };
+const LEAGUE_IDS = { nfl: "NFL", nba: "NBA", mlb: "MLB", nhl: "NHL", mls: "MLS", ufc: "UFC" }; // no boxing: The Odds API covers it
 
-const WANTED = {
+const WANTED_ML = {
   "points-home-game-ml-home": { type: "moneyline", outcome: "home" },
   "points-away-game-ml-away": { type: "moneyline", outcome: "away" },
+};
+/** Soccer: the 3-way regulation-time moneyline (home / draw / away), never the 2-way one. */
+const WANTED_ML3 = {
+  "points-home-reg-ml3way-home": { type: "moneyline", outcome: "home" },
+  "points-away-reg-ml3way-away": { type: "moneyline", outcome: "away" },
+  "points-all-reg-ml3way-draw": { type: "moneyline", outcome: "draw" },
+};
+const WANTED_LINES = {
   "points-home-game-sp-home": { type: "spread", outcome: "home" },
   "points-away-game-sp-away": { type: "spread", outcome: "away" },
   "points-all-game-ou-over": { type: "total", outcome: "over" },
   "points-all-game-ou-under": { type: "total", outcome: "under" },
 };
+
+const wantedFor = (league) => ({ ...(league === "mls" ? WANTED_ML3 : WANTED_ML), ...WANTED_LINES });
 
 export const provider = "sportsgameodds";
 export const leagues = Object.keys(LEAGUE_IDS);
@@ -48,7 +58,7 @@ export async function fetchLines(league, { apiKey = process.env.SPORTSGAMEODDS_A
   const params = new URLSearchParams({
     leagueID,
     oddsAvailable: "true",
-    oddID: Object.keys(WANTED).join(","),
+    oddID: Object.keys(wantedFor(league)).join(","),
     bookmakerID: Object.keys(BOOK_MAP).join(","),
     startsBefore: new Date(now.getTime() + 7 * 24 * 3600e3).toISOString(),
     limit: "50",
@@ -63,7 +73,7 @@ export async function fetchLines(league, { apiKey = process.env.SPORTSGAMEODDS_A
     const body = await res.json();
     if (!body || body.success !== true) throw new Error("SportsGameOdds error: " + ((body && body.error) || "unknown"));
     for (const raw of Array.isArray(body.data) ? body.data : []) {
-      const e = toEvent(raw, league, now);
+      const e = toEvent(raw, league, now, wantedFor(league));
       if (e) out.push(e); // one malformed game doesn't sink the league
     }
     cursor = body.nextCursor || undefined;
@@ -71,7 +81,7 @@ export async function fetchLines(league, { apiKey = process.env.SPORTSGAMEODDS_A
   return out;
 }
 
-function toEvent(e, league, now) {
+function toEvent(e, league, now, WANTED) {
   if (!e || typeof e.eventID !== "string" || !e.teams || !e.teams.home || !e.teams.away || !e.status) return null;
   const starts = new Date(e.status.startsAt);
   if (Number.isNaN(starts.getTime())) return null;

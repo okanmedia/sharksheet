@@ -32,7 +32,7 @@
 .team-logo--fallback {
   font-family: var(--font-label);
   font-weight: 600;
-  font-size: 0.7em;
+  font-size: 15px; /* fixed, so a badge inside a big heading doesn't spill out of its circle */
   letter-spacing: 0.04em;
   line-height: 1;
 }

@@ -17,6 +17,7 @@ import { parseSelection, gradeSelection, parlayResult, findEvent } from "./grade
 const SETTLE_AFTER_MS = 2.5 * 3600 * 1000; // most games are over by then; unfinished ones just wait
 const GIVE_UP_AFTER_MS = 3 * 24 * 3600 * 1000; // the scores feed only looks back 3 days
 const FLAG = "Needs manual grading: ";
+const THREE_WAY = ["mls"]; // soccer: moneylines include a draw
 
 export async function runGrader({ db, provider, now = new Date(), log = () => {} }) {
   const summary = { graded: 0, flagged: 0, waiting: 0, parlaysSettled: 0, errors: [] };
@@ -102,7 +103,7 @@ export async function runGrader({ db, provider, now = new Date(), log = () => {}
     }
     const scoreOf = (teamId) => event.teams.find((t) => t.teamId === teamId).score;
     const score = { home: scoreOf(r.home_team_id), away: scoreOf(r.away_team_id) };
-    const status = gradeSelection(item.parsed, score);
+    const status = gradeSelection(item.parsed, score, { threeWay: THREE_WAY.includes(r.league) });
     const away = teams.get(r.away_team_id);
     const home = teams.get(r.home_team_id);
     const detail = "Final: " + away.short_name + " " + score.away + ", " + home.short_name + " " + score.home;

@@ -132,7 +132,9 @@
       } else {
         side.innerHTML =
           '<option value="away">' + esc(away ? away.short_name : "Away team") + "</option>" +
-          '<option value="home">' + esc(home ? home.short_name : "Home team") + "</option>";
+          '<option value="home">' + esc(home ? home.short_name : "Home team") + "</option>" +
+          // Soccer moneylines have a draw.
+          (market === "moneyline" && league === "mls" ? '<option value="draw">Draw</option>' : "");
       }
       if ([...side.options].some((o) => o.value === prev)) side.value = prev;
       f("line").placeholder = market === "total" ? "6.5" : "-3.5";
@@ -193,7 +195,7 @@
         const line = Number(lineText);
         const halfSteps = Number.isFinite(line) && Math.abs(line * 2 - Math.round(line * 2)) < 1e-9;
         if (market === "moneyline") {
-          data.selection = team.short_name + " ML";
+          data.selection = f("side").value === "draw" ? "Draw" : team.short_name + " ML";
         } else if (market === "spread") {
           if (!lineText || !halfSteps) errors.push("Enter the spread in half points, like -3.5 or +7.");
           else data.selection = team.short_name + " " + formatLine(line);

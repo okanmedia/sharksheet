@@ -13,6 +13,7 @@
   const esc = (s) => window.Teams.esc(s == null ? "" : s);
   const U = window.OddsUI;
   const O = window.Odds;
+  const FIGHTS = ["ufc", "boxing"];
   const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js";
   let chart = null;
 
@@ -22,11 +23,12 @@
   };
 
   // Rows of the odds table: market, outcome, label.
-  function rowsFor(away, home) {
+  function rowsFor(away, home, hasDraw) {
     const a = away ? away.short_name : "Away";
     const h = home ? home.short_name : "Home";
     return [
       ["moneyline", "away", a + " to win"],
+      ...(hasDraw ? [["moneyline", "draw", "Draw"]] : []),
       ["moneyline", "home", h + " to win"],
       ["spread", "away", a + " spread"],
       ["spread", "home", h + " spread"],
@@ -47,39 +49,48 @@
     $("game-head").innerHTML =
       '<p class="label">' + esc(window.Ledger.leagueLabel(ev.league)) + " · " + esc(window.Ledger.when(ev.starts_at)) + " " + U.sampleTag(ev.is_sample) + "</p>" +
       '<h1 class="game-title">' + window.Teams.logo(away, 128) + "<span>" + esc(away ? away.short_name : "") +
-      ' <span class="at">at</span> ' + esc(home ? home.short_name : "") + "</span>" + window.Teams.logo(home, 128) + "</h1>";
+      ' <span class="at">' + (FIGHTS.includes(ev.league) ? "vs" : "at") + "</span> " + esc(home ? home.short_name : "") + "</span>" + window.Teams.logo(home, 128) + "</h1>";
     document.title = ev.name + " odds · Sharksheet";
   }
 
   /** Best moneyline per side, fair odds, win chance and lowest-margin book. */
+  /** Moneyline outcomes in display order: away, (draw,) home. */
+  const sidesOf = (prices) =>
+    prices.some((p) => p.market === "moneyline" && p.outcome === "draw") ? ["away", "draw", "home"] : ["away", "home"];
+
   function matchup(prices, away, home, place) {
+    const sides = sidesOf(prices);
     const byBook = {};
     for (const p of prices.filter((x) => x.market === "moneyline")) {
       (byBook[p.book_id] = byBook[p.book_id] || {})[p.outcome] = p.price_american;
     }
-    const complete = Object.entries(byBook).filter(([, v]) => v.away != null && v.home != null);
+    // Only books that price every outcome can be de-margined.
+    const complete = Object.entries(byBook).filter(([, v]) => sides.every((s) => v[s] != null));
     if (!complete.length) return "";
-    const fair = O.consensusNoVig(complete.map(([, v]) => [v.away, v.home]));
+    const fair = O.consensusNoVig(complete.map(([, v]) => sides.map((s) => v[s])));
     const best = (side) => {
       const list = Object.entries(byBook).filter(([, v]) => v[side] != null);
       list.sort((x, y) => U.payoutKey(y[1][side]) - U.payoutKey(x[1][side]));
       return list[0];
     };
-    const holds = complete.map(([b, v]) => [b, O.hold([O.americanToDecimal(v.away), O.americanToDecimal(v.home)])]).sort((x, y) => x[1] - y[1]);
-    const side = (team, s, i) => {
+    const holds = complete.map(([b, v]) => [b, O.hold(sides.map((s) => O.americanToDecimal(v[s])))]).sort((x, y) => x[1] - y[1]);
+    const teamOf = { away, home, draw: null };
+    const nameOf = (s) => (s === "draw" ? "Draw" : teamOf[s] ? teamOf[s].short_name : s === "home" ? "Home" : "Away");
+    const side = (s, i) => {
       const [b, v] = best(s);
       return (
-        '<div class="matchup__side">' + window.Teams.logo(team, 64) +
-        '<p class="matchup__name">' + esc(team ? team.short_name : s) + "</p>" +
+        '<div class="matchup__side">' + (s === "draw" ? '<span class="team-logo team-logo--sm team-logo--draw" aria-hidden="true">=</span>' : window.Teams.logo(teamOf[s], 64)) +
+        '<p class="matchup__name">' + esc(nameOf(s)) + "</p>" +
         '<p class="matchup__best"><span class="num">' + esc(U.price(v[s])) + "</span> at " + U.bookLink(b, place) + "</p>" +
         '<p class="muted num">Fair ' + esc(U.price(Math.round(O.decimalToAmerican(1 / fair[i])))) + " · " + O.formatPercent(fair[i]) + "</p></div>"
       );
     };
     return (
       '<section class="card matchup" aria-labelledby="matchup-h"><h2 id="matchup-h" class="label">Moneyline</h2>' +
-      '<div class="matchup__sides">' + side(away, "away", 0) + side(home, "home", 1) + "</div>" +
-      '<div class="winbar" role="img" aria-label="Fair win chance: ' + esc((away ? away.short_name : "Away") + " " + O.formatPercent(fair[0]) + ", " + (home ? home.short_name : "Home") + " " + O.formatPercent(fair[1])) + '">' +
-      '<span style="width:' + (fair[0] * 100).toFixed(1) + '%"></span></div>' +
+      '<div class="matchup__sides' + (sides.length === 3 ? " matchup__sides--3" : "") + '">' + sides.map(side).join("") + "</div>" +
+      '<div class="winbar" role="img" aria-label="Fair chance: ' + esc(sides.map((s, i) => nameOf(s) + " " + O.formatPercent(fair[i])).join(", ")) + '">' +
+      '<span style="width:' + (fair[0] * 100).toFixed(1) + '%"></span>' +
+      (sides.length === 3 ? '<span class="winbar__draw" style="width:' + (fair[1] * 100).toFixed(1) + '%"></span>' : "") + "</div>" +
       '<p class="muted matchup__note">Fair odds take the sportsbooks\' margin out and average ' + complete.length + " book" + (complete.length === 1 ? "" : "s") + ". " +
       "Smallest margin: " + U.bookLink(holds[0][0], place) + " (" + O.formatPercent(holds[0][1]) + ").</p></section>"
     );
@@ -89,7 +100,7 @@
   function legLabel(m, o, line, away, home) {
     const team = o === "home" ? home : o === "away" ? away : null;
     const name = team ? team.short_name : "";
-    if (m === "moneyline") return name + " ML";
+    if (m === "moneyline") return o === "draw" ? "Draw" : name + " ML";
     if (m === "spread") return name + " " + U.line(m, line);
     return (o === "over" ? "Over " : "Under ") + U.line(m, line);
   }
@@ -106,6 +117,7 @@
     for (const [m, o, label] of rows) {
       const main = mainLine(m, o, markets);
       const cells = bookIds.map((b) => get(m, o, b));
+      if (cells.every((c) => !c)) continue; // e.g. fights have no spreads or totals
       const eligible = cells.filter((c) => c && (main === null || Number(c.line) === main));
       const bestKey = eligible.length ? Math.max(...eligible.map((c) => U.payoutKey(c.price_american))) : null;
       html += '<tr><th scope="row">' + esc(label) + (main !== null ? ' <span class="num muted">' + esc(m === "total" ? U.line(m, main) : U.line(m, main)) + "</span>" : "") + "</th>";
@@ -135,18 +147,19 @@
   }
 
   // ---------- Line movement: fair win chance over time ----------
-  function series(history) {
+  function series(history, sides) {
     const latest = {};
     const points = [];
     let lastHour = null;
     for (const h of history) {
       (latest[h.book_id] = latest[h.book_id] || {})[h.outcome] = h.price_american;
-      const complete = Object.values(latest).filter((v) => v.away != null && v.home != null);
+      const complete = Object.values(latest).filter((v) => sides.every((s) => v[s] != null));
       if (!complete.length) continue;
-      const fair = O.consensusNoVig(complete.map((v) => [v.away, v.home]));
+      const fair = O.consensusNoVig(complete.map((v) => sides.map((s) => v[s])));
       const t = new Date(h.captured_at);
       const hour = Math.floor(t / 3600e3);
-      const point = { t, away: fair[0] * 100, home: fair[1] * 100 };
+      const point = { t };
+      sides.forEach((s, i) => (point[s] = fair[i] * 100));
       if (hour === lastHour) points[points.length - 1] = point;
       else points.push(point);
       lastHour = hour;
@@ -180,6 +193,7 @@
         datasets: [
           { label: away ? away.short_name : "Away", data: points.map((p) => +p.away.toFixed(1)), borderColor: css("--ivory"), backgroundColor: css("--ivory"), borderWidth: 2, pointRadius: 0, tension: 0.2, stepped: false },
           { label: home ? home.short_name : "Home", data: points.map((p) => +p.home.toFixed(1)), borderColor: css("--brass"), backgroundColor: css("--brass"), borderWidth: 2, pointRadius: 0, tension: 0.2 },
+          ...(points[0].draw != null ? [{ label: "Draw", data: points.map((p) => +p.draw.toFixed(1)), borderColor: css("--ivory-muted"), backgroundColor: css("--ivory-muted"), borderWidth: 2, borderDash: [5, 4], pointRadius: 0, tension: 0.2 }] : []),
         ],
       },
       options: {
@@ -230,7 +244,7 @@
         (ev.is_sample ? '<p class="sample-banner"><strong>Sample data.</strong> Made-up odds for previewing the site, not real prices.</p>' : "") +
         matchup(prices, away, home, b.place) +
         '<div id="books-control"></div>' +
-        table(prices, markets, rowsFor(away, home), b.place, ev, away, home) +
+        table(prices, markets, rowsFor(away, home, sidesOf(prices).length === 3), b.place, ev, away, home) +
         (ml ? '<section class="section" aria-labelledby="move-h"><h2 id="move-h">How the line has moved</h2>' +
           '<p class="muted">Each team\'s fair chance to win, from the moneyline prices at books licensed in ' + esc(b.place.name) + ".</p>" +
           '<div class="card"><div class="chart-box"><canvas id="chart-move" role="img" aria-label="Fair win chance over time"></canvas></div></div></section>' : "");
@@ -243,7 +257,7 @@
         new IntersectionObserver(async (entries, obs) => {
           if (!entries.some((e) => e.isIntersecting)) return;
           obs.disconnect();
-          const points = series(await window.DB.oddsHistory(ml.id, b.ids));
+          const points = series(await window.DB.oddsHistory(ml.id, b.ids), sidesOf(prices));
           if (points.length < 2) {
             canvas.parentElement.innerHTML = '<p class="muted">Not enough price history yet.</p>';
             return;

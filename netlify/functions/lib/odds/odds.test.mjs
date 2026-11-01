@@ -85,7 +85,7 @@ test("Which services run", () => {
   assert.deepEqual(configuredProviders({}).map((p) => p.name), []);
   const both = configuredProviders({ SPORTSGAMEODDS_API_KEY: "a", ODDS_API_KEY: "b" });
   assert.deepEqual(both.map((p) => p.name + ":" + p.every), ["sportsgameodds:5", "theoddsapi:30"]);
-  assert.equal(both[1].opts.usBooks, false); // US books come from SportsGameOdds only
+  assert.deepEqual(both[1].opts.usBooks, ["boxing"]); // US books from SportsGameOdds, except boxing (it doesn't cover it)
   const odds = configuredProviders({ ODDS_API_KEY: "b", THE_ODDS_API_POLL_MINUTES: "15" });
   assert.deepEqual([odds[0].name, odds[0].every, odds[0].opts.usBooks], ["theoddsapi", 15, true]);
   assert.deepEqual(configuredProviders({ ODDS_PROVIDERS: "sample" }).map((p) => p.name), ["sample"]);
@@ -129,7 +129,7 @@ test("runIngest: polls on its own schedule, keeps going when one service fails",
   const db = fakeDb([{ provider: "theoddsapi", last_run_at: new Date(NOW - 10 * 60e3).toISOString() }]);
   const s = await runIngest({ db, env, now: NOW, fetchImpl });
   assert.match(s.providers.theoddsapi, /skipped/);
-  assert.equal(s.errors.length, 4); // each league reported on its own; none stops the others
+  assert.equal(s.errors.length, sgo.leagues.length); // each league reported on its own; none stops the others
   assert.match(s.errors.join(), /sportsgameodds nba: SportsGameOdds nba: HTTP 500/);
   assert.ok(db.calls.some(([fn]) => fn === "prune_odds_history"));
 

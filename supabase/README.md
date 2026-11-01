@@ -5,7 +5,8 @@ Three SQL files, run in this order in the Supabase SQL Editor:
 | File | What it does | Run it |
 |---|---|---|
 | `schema.sql` | Tables, ledger rules, stats functions, security | Once, on a new project |
-| `seed-teams.sql` | All 124 teams + known name aliases | After schema; safe to re-run |
+| `seed-teams.sql` | All 124 NFL/NBA/MLB/NHL teams + known name aliases | After schema; safe to re-run |
+| `seed-mls.sql` | The 30 MLS clubs + name aliases | After seed-teams; safe to re-run |
 | `checks.sql` | Self-test: proves the rules hold, then undoes itself | Any time |
 
 ## 1. Create the project
@@ -17,7 +18,7 @@ Three SQL files, run in this order in the Supabase SQL Editor:
 
 ## 2. Run the SQL
 
-For each file, in order (`schema.sql`, then `seed-teams.sql`, then `checks.sql`):
+For each file, in order (`schema.sql`, then `seed-teams.sql`, then `seed-mls.sql`, then `checks.sql`):
 
 1. Open the file on your Chromebook and copy everything:
    ```
@@ -28,6 +29,7 @@ For each file, in order (`schema.sql`, then `seed-teams.sql`, then `checks.sql`)
 3. What you should see:
    - `schema.sql`: "Success. No rows returned".
    - `seed-teams.sql`: a small table showing mlb 30, nba 30, nfl 32, nhl 32.
+   - `seed-mls.sql`: mls 30.
    - `checks.sql`: one row saying **All checks passed**. If you see an error starting with `FAIL:`, send it to me.
 
 If `schema.sql` complains that something "already exists", it has already been run. Don't run it twice.

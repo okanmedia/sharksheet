@@ -6,6 +6,7 @@
     moneyline  "Lakers ML"
     spread     "Lakers -3.5"  or "Lakers PK"
     total      "Over 6.5" / "Under 6.5"
+    draw       "Draw"          (soccer: the 3-way moneyline)
   Anything that doesn't match exactly returns null and is flagged for a human.
   The grader never guesses.
 
@@ -44,6 +45,7 @@ function sideFor(text, home, away) {
 export function parseSelection(selection, home, away) {
   const s = String(selection || "").trim().replace(/−/g, "-"); // typographic minus
   let m;
+  if (/^draw$/i.test(s)) return { kind: "moneyline", side: "draw" };
   if ((m = /^(over|under) (\d+(?:\.5)?|\d+\.0)$/i.exec(s))) {
     return { kind: "total", side: m[1].toLowerCase(), line: Number(m[2]) };
   }
@@ -62,16 +64,22 @@ export function parseSelection(selection, home, away) {
 /**
  * Grade a parsed selection from the final score.
  * score = { home: number, away: number }. Returns "win" | "loss" | "push".
+ * threeWay: soccer's moneyline has a draw outcome, so a team's moneyline LOSES on a draw
+ * (in the US leagues' 2-way moneylines a tie is a push).
  */
-export function gradeSelection(parsed, score) {
+export function gradeSelection(parsed, score, { threeWay = false } = {}) {
   const cmp = (a, b) => (a > b ? "win" : a < b ? "loss" : "push");
   if (parsed.kind === "total") {
     const total = score.home + score.away;
     return parsed.side === "over" ? cmp(total, parsed.line) : cmp(parsed.line, total);
   }
+  if (parsed.side === "draw") return score.home === score.away ? "win" : "loss";
   const mine = parsed.side === "home" ? score.home : score.away;
   const theirs = parsed.side === "home" ? score.away : score.home;
-  if (parsed.kind === "moneyline") return cmp(mine, theirs); // a tie is a push (2-way moneyline)
+  if (parsed.kind === "moneyline") {
+    const r = cmp(mine, theirs);
+    return r === "push" && threeWay ? "loss" : r; // 2-way: a tie is a push; 3-way: the draw won instead
+  }
   if (parsed.kind === "spread") return cmp(mine + parsed.line, theirs);
   throw new Error("Unknown selection kind " + parsed.kind);
 }

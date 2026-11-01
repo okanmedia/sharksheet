@@ -25,6 +25,9 @@
     nba: { label: "NBA", sport: "basketball", start: "tip" },
     mlb: { label: "MLB", sport: "baseball", start: "first pitch" },
     nhl: { label: "NHL", sport: "hockey", start: "puck drop" },
+    mls: { label: "MLS", sport: "soccer", start: "kickoff" },
+    ufc: { label: "UFC", sport: "mma", start: "the first bell" },
+    boxing: { label: "Boxing", sport: "boxing", start: "the first bell" },
   };
 
   const CONTENT_TYPES = [

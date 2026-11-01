@@ -521,3 +521,20 @@
   margin-top: var(--space-2);
   font-size: var(--text-xs);
 }
+
+/* ---------- Three-way moneylines (soccer) ---------- */
+.matchup__sides--3 {
+  grid-template-columns: repeat(3, 1fr);
+}
+.team-logo--draw {
+  background: var(--emerald-high);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-weight: 700;
+}
+.winbar {
+  display: flex;
+}
+.winbar__draw {
+  background: var(--ivory-muted) !important;
+}

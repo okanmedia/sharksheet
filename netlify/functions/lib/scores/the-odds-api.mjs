@@ -15,6 +15,7 @@ const SPORT_KEYS = {
   nba: "basketball_nba",
   mlb: "baseball_mlb",
   nhl: "icehockey_nhl",
+  mls: "soccer_usa_mls", // UFC and boxing aren't covered by the scores feed: those are graded by hand
 };
 
 export const leagues = Object.keys(SPORT_KEYS);

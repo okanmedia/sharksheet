@@ -27,7 +27,7 @@ export function configuredProviders(env = process.env) {
   }
   return names.map((name) => {
     if (name === "sportsgameodds") return { name, every: minutes(env.SPORTSGAMEODDS_POLL_MINUTES, 5), mod: sportsGameOdds, opts: { apiKey: env.SPORTSGAMEODDS_API_KEY } };
-    if (name === "theoddsapi") return { name, every: minutes(env.THE_ODDS_API_POLL_MINUTES, 30), mod: theOddsApi, opts: { apiKey: env.ODDS_API_KEY, usBooks: !names.includes("sportsgameodds") } };
+    if (name === "theoddsapi") return { name, every: minutes(env.THE_ODDS_API_POLL_MINUTES, 30), mod: theOddsApi, opts: { apiKey: env.ODDS_API_KEY, usBooks: names.includes("sportsgameodds") ? ["boxing"] : true } };
     if (name === "sample") return { name, every: 60, mod: sample, opts: {} };
     throw new Error("Unknown odds provider in ODDS_PROVIDERS: " + name);
   });

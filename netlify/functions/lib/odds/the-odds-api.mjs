@@ -21,6 +21,9 @@ const SPORT_KEYS = {
   nba: "basketball_nba",
   mlb: "baseball_mlb",
   nhl: "icehockey_nhl",
+  mls: "soccer_usa_mls",
+  ufc: "mma_mixed_martial_arts",
+  boxing: "boxing_boxing",
 };
 
 /** Region "ca" -> our book ids. */
@@ -63,17 +66,19 @@ export async function activeLeagues({ apiKey = process.env.ODDS_API_KEY, fetchIm
 }
 
 /**
- * usBooks: also take US books from this service (use when SportsGameOdds isn't set up,
- * so no book ever comes from two services).
+ * usBooks: also take US books from this service: true for every league (when SportsGameOdds
+ * isn't set up), or a list of leagues (e.g. ["boxing"], which SportsGameOdds doesn't cover),
+ * so no book ever comes from two services.
  */
 export async function fetchLines(league, { apiKey = process.env.ODDS_API_KEY, usBooks = false, fetchImpl = fetch, now = new Date() } = {}) {
   const sport = SPORT_KEYS[league];
   if (!sport) return [];
   if (!apiKey) throw new Error("ODDS_API_KEY is not set in Netlify.");
-  const books = usBooks ? { ...CA_BOOKS, ...US_BOOKS } : CA_BOOKS;
+  const withUs = usBooks === true || (Array.isArray(usBooks) && usBooks.includes(league));
+  const books = withUs ? { ...CA_BOOKS, ...US_BOOKS } : CA_BOOKS;
   const params = new URLSearchParams({
     apiKey,
-    regions: usBooks ? "ca,us,us2" : "ca",
+    regions: withUs ? "ca,us,us2" : "ca",
     markets: "h2h,spreads,totals",
     oddsFormat: "american",
     dateFormat: "iso",

@@ -23,7 +23,7 @@
   "use strict";
 
   const esc = (s) => window.Teams.esc(s == null ? "" : s);
-  const LEAGUES = ["nfl", "nba", "mlb", "nhl"];
+  const LEAGUES = ["nfl", "nba", "mlb", "nhl", "mls", "ufc", "boxing"];
 
   // ---------- My books (stored on this device; listed in the Cookie Policy) ----------
   const MY_KEY = "sharksheet:mybooks";
@@ -189,7 +189,10 @@
       sampleTag(g.is_sample) + "</div>" +
       '<div class="game-grid">' +
       '<span></span><span class="game-grid__h">Spread</span><span class="game-grid__h">Total</span><span class="game-grid__h">Money</span>' +
-      row(away, "away", "over") + row(home, "home", "under") +
+      row(away, "away", "over") +
+      // Soccer: a draw row with just the moneyline.
+      (g.odds["moneyline:draw"] ? '<div class="game-grid__team"><span class="team-logo team-logo--sm team-logo--draw" aria-hidden="true">=</span><span>Draw</span></div><span></span><span></span>' + cell(g.odds["moneyline:draw"], "moneyline", "draw") : "") +
+      row(home, "home", "under") +
       "</div></a>"
     );
   }
@@ -209,19 +212,23 @@
       const m = map.get(key);
       (m.perBook[r.book_id] = m.perBook[r.book_id] || {})[r.outcome] = { price: r.price, line: r.line };
     }
-    return [...map.values()].map((m) => ({
-      game: m.game, market: m.market, sides: m.sides,
+    return [...map.values()].map((m) => {
+      // Soccer moneylines have a draw: then a book counts only if it prices all three.
+      const sides = m.market === "moneyline" && Object.values(m.perBook).some((v) => v.draw) ? ["away", "draw", "home"] : m.sides;
+      return {
+      game: m.game, market: m.market, sides,
       books: Object.entries(m.perBook)
-        .filter(([, v]) => m.sides.every((s) => v[s]))
-        .map(([bookId, v]) => ({ bookId, prices: m.sides.map((s) => v[s].price), lines: m.sides.map((s) => v[s].line) })),
-    }));
+        .filter(([, v]) => sides.every((s) => v[s]))
+        .map(([bookId, v]) => ({ bookId, prices: sides.map((s) => v[s].price), lines: sides.map((s) => v[s].line) })),
+      };
+    });
   }
 
   /** What a pick is called: "Mavericks ML", "Mavericks +3.5", "Over 226.5". */
   function pickLabel(market, outcome, value, teams, game) {
     const team = outcome === "home" ? teams.get(game.home_team_id) : outcome === "away" ? teams.get(game.away_team_id) : null;
     const name = team ? team.short_name : "";
-    if (market === "moneyline") return name + " ML";
+    if (market === "moneyline") return outcome === "draw" ? "Draw" : name + " ML";
     if (market === "spread") return name + " " + line(market, value);
     return (outcome === "over" ? "Over " : "Under ") + line(market, value);
   }

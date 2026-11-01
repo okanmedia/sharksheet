@@ -48,6 +48,15 @@ test("gradeSelection: moneyline, spread, total, including pushes", () => {
   assert.equal(gradeSelection({ kind: "total", side: "under", line: 216.5 }, s), "win");
 });
 
+test("soccer: Draw picks, and a team moneyline loses on a draw", () => {
+  assert.deepEqual(parseSelection("Draw", BOS, LAL), { kind: "moneyline", side: "draw" });
+  const tie = { home: 1, away: 1 };
+  assert.equal(gradeSelection({ kind: "moneyline", side: "draw" }, tie, { threeWay: true }), "win");
+  assert.equal(gradeSelection({ kind: "moneyline", side: "draw" }, { home: 2, away: 1 }, { threeWay: true }), "loss");
+  assert.equal(gradeSelection({ kind: "moneyline", side: "home" }, tie, { threeWay: true }), "loss");
+  assert.equal(gradeSelection({ kind: "moneyline", side: "home" }, tie), "push"); // US leagues
+});
+
 test("parlayResult", () => {
   assert.equal(parlayResult(["win", "pending", "loss"]), "loss"); // a loss settles it early
   assert.equal(parlayResult(["win", "pending"]), null);
