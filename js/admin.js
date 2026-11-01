@@ -17,7 +17,13 @@
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => window.Ledger.esc(s);
-  const LEAGUES = ["nfl", "nba", "mlb", "nhl"];
+  // Leagues come from the teams table, so seeding a new league (NCAA, EPL...) is all it takes.
+  // The four main leagues are listed first.
+  function leagueList() {
+    const main = Object.keys(window.Ledger.LEAGUES);
+    const all = [...new Set([...teams.values()].map((t) => t.league))];
+    return main.filter((l) => all.includes(l)).concat(all.filter((l) => !main.includes(l)).sort());
+  }
   let sb = null;
   let teams = null; // Map id -> team
   let legBoxes = [];
@@ -57,7 +63,7 @@
         : "") +
       '<div class="tool__row">' +
       '<div class="field"><label for="' + id + '-league">League</label><select class="select" id="' + id + '-league">' +
-      LEAGUES.map((l) => '<option value="' + l + '">' + l.toUpperCase() + "</option>").join("") +
+      leagueList().map((l) => '<option value="' + esc(l) + '">' + esc(window.Ledger.leagueLabel(l)) + "</option>").join("") +
       '<option value="other">Other</option></select></div>' +
       '<div class="field"><label for="' + id + '-start">Game starts</label><input class="input" type="datetime-local" id="' + id + '-start"></div>' +
       (isLeg
@@ -70,6 +76,7 @@
       '<div class="tool__row" data-teams>' +
       '<div class="field"><label for="' + id + '-away">Away team</label><div class="team-pick"><span data-logo="away"></span><select class="select" id="' + id + '-away"></select></div></div>' +
       '<div class="field"><label for="' + id + '-home">Home team</label><div class="team-pick"><span data-logo="home"></span><select class="select" id="' + id + '-home"></select></div></div>' +
+      '<div class="field" data-tsport hidden><label for="' + id + '-tsport">Sport</label><input class="input" id="' + id + '-tsport" placeholder="soccer"></div>' +
       "</div>" +
       // Other leagues: typed by hand, always graded by hand
       '<div class="tool__row" data-other hidden>' +
@@ -95,6 +102,7 @@
       const isOther = league === "other";
       el.querySelector("[data-teams]").hidden = isOther;
       el.querySelector("[data-other]").hidden = !isOther;
+      el.querySelector("[data-tsport]").hidden = isOther || Boolean(window.Ledger.LEAGUES[league]);
       if (!isOther) {
         const opts = '<option value="">Choose…</option>' +
           teamsIn(league).map((t) => '<option value="' + t.id + '">' + esc(t.name) + "</option>").join("");
@@ -164,7 +172,9 @@
         const home = teams.get(Number(f("home").value));
         if (!away || !home) errors.push("Choose both teams.");
         else if (away.id === home.id) errors.push("Away and home can't be the same team.");
-        data.sport = window.Ledger.LEAGUES[league].sport;
+        const known = window.Ledger.LEAGUES[league];
+        data.sport = known ? known.sport : f("tsport").value.trim().toLowerCase();
+        if (!data.sport) errors.push("Enter the sport for " + league.toUpperCase() + ".");
         data.league = league;
         if (away && home) {
           data.away_team_id = away.id;
@@ -458,6 +468,20 @@
   }
 
   // ---------- Unmatched team names ----------
+  /** The team whose name shares the most words with the unknown name, so linking is usually one click. */
+  function bestGuess(name, pool) {
+    const words = (s) => new Set(String(s).toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").split(/[^a-z0-9]+/).filter((w) => w.length > 1));
+    const mine = words(name);
+    let best = null;
+    let bestScore = 0;
+    for (const t of pool) {
+      const theirs = words(t.name + " " + t.short_name + " " + t.abbreviation);
+      const score = [...mine].filter((w) => theirs.has(w)).length;
+      if (score > bestScore) [best, bestScore] = [t, score];
+    }
+    return best;
+  }
+
   async function loadUnmatched() {
     const list = $("unmatched-list");
     try {
@@ -468,8 +492,11 @@
       }
       list.innerHTML = rows
         .map((r, i) => {
-          const options = (LEAGUES.includes(r.league) ? teamsIn(r.league) : [...teams.values()])
-            .map((t) => '<option value="' + t.id + '">' + esc(t.name) + " (" + t.league.toUpperCase() + ")</option>")
+          const pool = teamsIn(r.league).length ? teamsIn(r.league) : [...teams.values()];
+          const guess = bestGuess(r.name, pool);
+          const options = pool
+            .map((t) => '<option value="' + t.id + '"' + (guess && t.id === guess.id ? " selected" : "") + ">" +
+              esc(t.name) + " (" + t.league.toUpperCase() + ")</option>")
             .join("");
           return (
             '<form class="grade-form unmatched-form" data-name="' + esc(r.name) + '" data-league="' + esc(r.league) + '">' +

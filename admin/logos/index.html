@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Logo check · Sharksheet</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <meta name="theme-color" content="#0B3B2C" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/ledger.css" />
+    <style>
+      .logo-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: var(--space-2);
+        margin: var(--space-4) 0 0;
+        padding: 0;
+        list-style: none;
+      }
+      .logo-grid li {
+        display: flex;
+        align-items: center;
+        gap: var(--space-2);
+        font-size: var(--text-sm);
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
+    <script src="/js/config.js" defer></script>
+    <script src="/js/teams.js" defer></script>
+    <script src="/js/db.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <picture>
+            <!-- Narrow phones: the primary mark (logo guide: level 2 is for the website header) -->
+            <source media="(max-width: 479px)" srcset="/brand/logo/2-primary/sharksheet-primary-transparent.svg" width="40" height="40" />
+            <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/record/">Record</a>
+          <a href="/admin/">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container page">
+      <p class="label">Admin tool</p>
+      <h1>Team logo check</h1>
+      <p class="page__intro">
+        Checks that every team in the database has both logo files
+        (<code>/media/team-logos/{league}/{abbreviation}-64.webp</code> and <code>-128.webp</code>). Run it after
+        seeding a new league or replacing a logo.
+      </p>
+      <p class="notice-box" id="summary" aria-live="polite">Checking…</p>
+      <section class="section" id="missing-section" hidden>
+        <h2>Missing logo files</h2>
+        <p class="muted">These teams show the fallback badge (abbreviation on team colour) until the files are added.</p>
+        <div class="table-wrap">
+          <table class="table">
+            <thead><tr><th scope="col">Team</th><th scope="col">League</th><th scope="col">Missing file</th></tr></thead>
+            <tbody id="missing"></tbody>
+          </table>
+        </div>
+      </section>
+      <section class="section">
+        <h2>Every team</h2>
+        <p class="muted">How each logo looks on the site, on its ivory circle.</p>
+        <ul class="logo-grid" id="grid"></ul>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+
+    <script>
+      // Kept inline: this page is a one-off admin tool.
+      document.addEventListener("DOMContentLoaded", async () => {
+        const summary = document.getElementById("summary");
+        if (!window.DB.configured()) {
+          summary.textContent = "Not connected yet: fill in js/config.js.";
+          return;
+        }
+        try {
+          const teams = [...(await window.DB.teams()).values()];
+          const esc = window.Teams.esc;
+          document.getElementById("grid").innerHTML = teams
+            .map((t) => "<li>" + window.teamLogo(t, 64) + "<span>" + esc(t.name) + ' <span class="muted">' + esc(t.league.toUpperCase()) + "</span></span></li>")
+            .join("");
+
+          const missing = [];
+          await Promise.all(
+            teams.flatMap((t) =>
+              [64, 128].map(async (size) => {
+                const path = "/media/team-logos/" + t.league + "/" + t.abbreviation + "-" + size + ".webp";
+                const res = await fetch(path, { method: "HEAD", cache: "no-store" }).catch(() => null);
+                if (!res || !res.ok) missing.push({ t, path });
+              })
+            )
+          );
+          missing.sort((a, b) => a.path.localeCompare(b.path));
+          const leagues = [...new Set(teams.map((t) => t.league))].length;
+          summary.textContent = missing.length
+            ? missing.length + " logo file(s) missing for " + new Set(missing.map((m) => m.t.id)).size + " of " + teams.length + " teams."
+            : "All " + teams.length + " teams in " + leagues + " leagues have both logo files.";
+          document.getElementById("missing-section").hidden = !missing.length;
+          document.getElementById("missing").innerHTML = missing
+            .map((m) => "<tr><td>" + esc(m.t.name) + "</td><td>" + esc(m.t.league.toUpperCase()) + "</td><td><code>" + esc(m.path) + "</code></td></tr>")
+            .join("");
+        } catch (err) {
+          summary.textContent = "Couldn't load teams: " + err.message;
+        }
+      });
+    </script>
+  </body>
+</html>

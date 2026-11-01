@@ -21,6 +21,8 @@
   let bets = [];
   let tailPickId = null;
   let chart = null;
+  let tailedPicks = new Map(); // pick id -> { home_team_id, away_team_id } for tailed bets
+  let teams = new Map();
 
   // ---------- Formatting ----------
   function money(n) {
@@ -59,6 +61,16 @@
       window.DB.run(sb.rpc("bet_stats", {})),
     ]);
     bets = rows;
+    // Tailed bets show the pick's team logos (other bets are typed by hand and have no teams).
+    const ids = [...new Set(bets.map((b) => b.source_pick_id).filter(Boolean))];
+    if (ids.length) {
+      const [picks, t] = await Promise.all([
+        window.DB.run(sb.from("picks").select("id, home_team_id, away_team_id").in("id", ids)),
+        window.DB.teams(),
+      ]);
+      tailedPicks = new Map(picks.map((p) => [p.id, p]));
+      teams = t;
+    }
     render(stats[0]);
     await renderBreakdown();
   }
@@ -87,6 +99,15 @@
     renderChart(settled);
   }
 
+  /** The event name, or the two team logos when the bet was tailed from a pick with teams. */
+  function eventHtml(b) {
+    const pick = tailedPicks.get(b.source_pick_id);
+    if (pick && pick.home_team_id && pick.away_team_id) {
+      return window.Ledger.matchup(Object.assign({ event_name: b.event_name }, pick), teams, 64);
+    }
+    return esc(b.event_name);
+  }
+
   function betItem(b) {
     const tags = (b.tags || []).map((t) => '<span class="tag">' + esc(t) + "</span>").join(" ");
     const pending = b.status === "pending";
@@ -101,7 +122,7 @@
       Odds.formatAmerican(b.odds_american) + "</span></p>" +
       '<p class="bet__result">' + resultLine + "</p></div>" +
       '<p class="muted bet__meta">' +
-      [esc(b.event_name), b.book ? esc(b.book) : "", esc(dateFmt.format(new Date(b.placed_at))), b.source_pick_id ? '<a href="' + window.Ledger.pickUrl(b.source_pick_id) + '">Sharksheet pick #' + b.source_pick_id + "</a>" : ""]
+      [eventHtml(b), b.book ? esc(b.book) : "", esc(dateFmt.format(new Date(b.placed_at))), b.source_pick_id ? '<a href="' + window.Ledger.pickUrl(b.source_pick_id) + '">Sharksheet pick #' + b.source_pick_id + "</a>" : ""]
         .filter(Boolean).join(" · ") +
       (tags ? " " + tags : "") + "</p>" +
       (b.notes ? '<p class="muted bet__meta">' + esc(b.notes) + "</p>" : "") +

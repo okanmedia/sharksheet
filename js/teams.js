@@ -1,7 +1,7 @@
 /*
   teams.js — team logos everywhere on the site.
 
-  Teams.logo(team, size) -> HTML string
+  Teams.logo(team, size) -> HTML string   (also available as teamLogo(team, size))
     size 64 for tables and lists, 128 for pick cards and pick pages.
     <span class="team-logo"><img src="/media/team-logos/{league}/{abbr}-{size}.webp" ...></span>
     The span is the small ivory circle that keeps dark logos visible on emerald.
@@ -71,4 +71,5 @@
   );
 
   window.Teams = { logo, textOn, esc };
+  window.teamLogo = logo; // the name used in the build spec
 })();
