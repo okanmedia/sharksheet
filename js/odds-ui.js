@@ -6,7 +6,8 @@
   Book names link out only when Places.affiliateUrl() returns a link (off by default).
 
   window.OddsUI:
-    books()                 { place, status: "unknown" | "none" | "ok", ids: [...] }
+    books()                 { place, status: "unknown" | "none" | "ok", ids, licensed, mine }
+    booksControl(el, fn)    "All books / My books" switch + checklist; fn() after changes
     notice(status, place)   HTML explaining why no prices are shown, with a location picker
     bookName(id)            "FanDuel"
     bookLink(id, place)     book name, linked only if an affiliate link is switched on for that place
@@ -24,11 +25,74 @@
   const esc = (s) => window.Teams.esc(s == null ? "" : s);
   const LEAGUES = ["nfl", "nba", "mlb", "nhl"];
 
+  // ---------- My books (stored on this device; listed in the Cookie Policy) ----------
+  const MY_KEY = "sharksheet:mybooks";
+  function myBooks() {
+    try {
+      const v = JSON.parse(localStorage.getItem(MY_KEY) || "null");
+      return v && Array.isArray(v.ids) ? { ids: v.ids, onlyMine: Boolean(v.onlyMine) } : { ids: [], onlyMine: false };
+    } catch (e) {
+      return { ids: [], onlyMine: false };
+    }
+  }
+  function saveMyBooks(v) {
+    try {
+      localStorage.setItem(MY_KEY, JSON.stringify(v));
+    } catch (e) {
+      /* storage blocked: the choice lasts for this page only */
+    }
+  }
+
+  /** Books to show: licensed where the visitor is, narrowed to "my books" when that's switched on. */
   function books() {
     const place = window.Site.place();
-    if (!place) return { place: null, status: "unknown", ids: [] };
-    const ids = window.Places.booksFor(place.code).map((b) => b.id);
-    return { place, status: ids.length ? "ok" : "none", ids };
+    if (!place) return { place: null, status: "unknown", ids: [], licensed: [], mine: false };
+    const licensed = window.Places.booksFor(place.code).map((b) => b.id);
+    const my = myBooks();
+    const mineHere = licensed.filter((id) => my.ids.includes(id));
+    const useMine = my.onlyMine && mineHere.length > 0;
+    const ids = useMine ? mineHere : licensed;
+    return { place, status: licensed.length ? "ok" : "none", ids, licensed, mine: useMine };
+  }
+
+  /**
+   * "All books / My books" switch plus a checklist of the books licensed here.
+   * onChange() is called after any change so the page can redraw.
+   */
+  function booksControl(el, onChange, { explain = false } = {}) {
+    // Start from a clean copy so a redraw never stacks up old listeners.
+    const fresh = el.cloneNode(false);
+    el.replaceWith(fresh);
+    el = fresh;
+    const b = books();
+    if (b.status !== "ok") {
+      el.innerHTML = explain
+        ? '<p class="muted">' + (b.status === "unknown" ? "Choose your location at the bottom of the page to see the sportsbooks licensed there." : "No sportsbooks are licensed for online betting in " + esc(b.place.name) + ".") + "</p>"
+        : "";
+      return;
+    }
+    const my = myBooks();
+    const uid = "bc" + Math.random().toString(36).slice(2, 7);
+    el.innerHTML =
+      '<div class="books-control">' +
+      '<fieldset class="choice-group"><legend>Prices from</legend><div class="choice">' +
+      '<input type="radio" name="' + uid + '" id="' + uid + '-all" value="all"' + (b.mine ? "" : " checked") + '><label for="' + uid + '-all">All ' + b.licensed.length + " books</label>" +
+      '<input type="radio" name="' + uid + '" id="' + uid + '-mine" value="mine"' + (b.mine ? " checked" : "") + '><label for="' + uid + '-mine">My books' + (my.ids.length ? "" : " (choose)") + "</label>" +
+      "</div></fieldset>" +
+      '<details class="books-control__pick"><summary>Choose my books</summary><div class="books-control__list">' +
+      b.licensed.map((id) => '<label class="check"><input type="checkbox" value="' + esc(id) + '"' + (my.ids.includes(id) ? " checked" : "") + "><span>" + esc(bookName(id)) + "</span></label>").join("") +
+      "</div></details></div>";
+    el.addEventListener("change", (e) => {
+      const cur = myBooks();
+      if (e.target.type === "radio") {
+        cur.onlyMine = e.target.value === "mine";
+        if (cur.onlyMine && !b.licensed.some((id) => cur.ids.includes(id))) el.querySelector("details").open = true;
+      } else if (e.target.type === "checkbox") {
+        cur.ids = [...new Set(cur.ids.filter((id) => !b.licensed.includes(id)).concat([...el.querySelectorAll("input[type=checkbox]:checked")].map((i) => i.value)))];
+      }
+      saveMyBooks(cur);
+      onChange();
+    });
   }
 
   function notice(status, place) {
@@ -130,5 +194,46 @@
     );
   }
 
-  window.OddsUI = { books, notice, bindNotice, bookName, bookLink, line, price, payoutKey, sampleTag, group, gameCard, timeFmt, LEAGUES };
+  // ---------- Prices grouped by game and market (+EV finder, market board) ----------
+  const SIDES = { moneyline: ["away", "home"], spread: ["away", "home"], total: ["over", "under"] };
+
+  /**
+   * odds_lines() rows -> [{ game, market, sides, books: [{ bookId, prices: [a, b], lines: [a, b] }] }]
+   * Only books that price both sides are kept (the fair-odds maths needs complete markets).
+   */
+  function byMarket(rows) {
+    const map = new Map();
+    for (const r of rows) {
+      const key = r.event_id + ":" + r.market;
+      if (!map.has(key)) map.set(key, { game: r, market: r.market, sides: SIDES[r.market], perBook: {} });
+      const m = map.get(key);
+      (m.perBook[r.book_id] = m.perBook[r.book_id] || {})[r.outcome] = { price: r.price, line: r.line };
+    }
+    return [...map.values()].map((m) => ({
+      game: m.game, market: m.market, sides: m.sides,
+      books: Object.entries(m.perBook)
+        .filter(([, v]) => m.sides.every((s) => v[s]))
+        .map(([bookId, v]) => ({ bookId, prices: m.sides.map((s) => v[s].price), lines: m.sides.map((s) => v[s].line) })),
+    }));
+  }
+
+  /** What a pick is called: "Mavericks ML", "Mavericks +3.5", "Over 226.5". */
+  function pickLabel(market, outcome, value, teams, game) {
+    const team = outcome === "home" ? teams.get(game.home_team_id) : outcome === "away" ? teams.get(game.away_team_id) : null;
+    const name = team ? team.short_name : "";
+    if (market === "moneyline") return name + " ML";
+    if (market === "spread") return name + " " + line(market, value);
+    return (outcome === "over" ? "Over " : "Under ") + line(market, value);
+  }
+
+  /** A slip button's data for one price. */
+  function slipLeg(game, market, outcome, value, priceValue, bookId, teams) {
+    const label = pickLabel(market, outcome, value, teams, game);
+    return {
+      id: game.event_id + ":" + market + ":" + outcome, eventId: game.event_id, game: game.name, league: game.league, label,
+      market, outcome, line: value == null ? null : Number(value), price: priceValue, book: bookId, bookName: bookName(bookId),
+    };
+  }
+
+  window.OddsUI = { byMarket, pickLabel, slipLeg, SIDES, books, booksControl, myBooks, notice, bindNotice, bookName, bookLink, line, price, payoutKey, sampleTag, group, gameCard, timeFmt, LEAGUES };
 })();

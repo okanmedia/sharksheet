@@ -26,6 +26,8 @@
     event(id)               one game, or null
     eventOdds(id)           { markets: [...], prices: [...] } every book's current price for a game
     oddsHistory(marketId, books)  price history for one market (oldest first)
+    oddsLines(books, league)      every book's main-line price per upcoming game (all pages)
+    moneylineMoves(books, since, league)  each side's fair chance at `since` and now
 
   filters = { sport, contentType, range } (all optional)
 */
@@ -85,6 +87,17 @@
     const data = await res.json().catch(() => null);
     if (!res.ok) throw new Error((data && data.message) || "Database request failed (" + res.status + ")");
     return data;
+  }
+
+  /** Supabase returns at most 1,000 rows per request: fetch page after page until a short one. */
+  const PAGE = 1000;
+  async function restAll(path, body) {
+    const out = [];
+    for (let offset = 0; ; offset += PAGE) {
+      const rows = await rest(path + (path.includes("?") ? "&" : "?") + "limit=" + PAGE + "&offset=" + offset, body);
+      out.push(...rows);
+      if (rows.length < PAGE) return out;
+    }
   }
 
   /** Public read. query is a URL query string, e.g. "select=id,status&status=neq.pending&order=graded_at.desc". */
@@ -183,6 +196,14 @@
     return { markets, prices };
   }
 
+  function oddsLines(books, league) {
+    return restAll("rpc/odds_lines", { p_books: books, p_league: league || null });
+  }
+
+  function moneylineMoves(books, since, league) {
+    return rest("rpc/moneyline_moves", { p_books: books, p_since: since.toISOString(), p_league: league || null });
+  }
+
   /** Newest 1,000 changes (Supabase's per-request cap), returned oldest first for charting. */
   async function oddsHistory(marketId, books) {
     const q = "select=outcome,book_id,price_american,captured_at&market_id=eq." + Number(marketId) +
@@ -191,5 +212,5 @@
     return (await select("odds_snapshots", q)).reverse();
   }
 
-  window.DB = { configured, client: getClient, run, select, teams, oddsBoard, event, eventOdds, oddsHistory, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
+  window.DB = { configured, client: getClient, run, select, teams, oddsBoard, event, eventOdds, oddsHistory, oddsLines, moneylineMoves, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
 })();

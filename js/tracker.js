@@ -299,6 +299,11 @@
       await window.DB.run(sb.from("bets").insert(r.data));
       msg(out, "");
       closeAdd();
+      if (fromSlip) {
+        fromSlip = false;
+        if (window.Slip) window.Slip.clear();
+        history.replaceState(null, "", location.pathname);
+      }
       if (r.data.status === "win" || (r.data.status === "cashout" && r.data.cashout_amount > r.data.stake)) celebrate();
       await load();
       msg($("global-msg"), "Bet saved.");
@@ -324,6 +329,38 @@
     if (!pick && new URLSearchParams(location.search).has("tail")) {
       history.replaceState(null, "", location.pathname); // so a refresh doesn't re-tail
     }
+  }
+
+  // ---------- From the bet slip (/tracker/?from=slip) ----------
+  let fromSlip = false;
+
+  function startSlip() {
+    const list = window.Slip ? window.Slip.legs() : [];
+    if (!list.length) return msg($("global-msg"), "Your bet slip is empty.", true);
+    fromSlip = true;
+    $("bet-form").reset();
+    $("b-legs").innerHTML = "";
+    const leagues = new Set(list.map((l) => l.league));
+    const sportOf = (lg) => (window.Ledger.LEAGUES[lg] ? window.Ledger.LEAGUES[lg].sport : "other");
+    $("b-sport").value = leagues.size === 1 ? sportOf(list[0].league) : "other";
+    const books = new Set(list.map((l) => l.bookName));
+    $("b-book").value = books.size === 1 ? list[0].bookName : "";
+    if (list.length === 1) {
+      const l = list[0];
+      $("b-market").value = l.market;
+      $("b-event").value = l.game;
+      $("b-selection").value = l.label;
+      $("b-odds").value = Odds.formatAmerican(l.price);
+    } else {
+      $("b-market").value = "parlay";
+      $("b-event").value = list.length + "-leg parlay";
+      $("b-selection").value = list.map((l) => l.label).join(" + ");
+      list.forEach((l) => addLegInput(Odds.formatAmerican(l.price)));
+      $("b-odds").value = ""; // worked out from the legs; type the book's price if it differs
+    }
+    $("b-stake").value = Number(profile.unit_size);
+    openAdd();
+    msg($("b-msg"), "Filled in from your bet slip. Check the odds match what you got at the sportsbook.");
   }
 
   async function startTail(id) {
@@ -467,6 +504,8 @@
       $("s-currency").value = profile.currency;
       await load();
       if (tail && /^\d+$/.test(tail)) await startTail(tail);
+      else if (new URLSearchParams(location.search).get("from") === "slip") startSlip();
+      if (window.OddsUI) window.OddsUI.booksControl($("my-books"), () => {}, { explain: true });
     } catch (err) {
       msg($("global-msg"), "Couldn't load your bets: " + err.message, true);
     }

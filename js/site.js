@@ -38,6 +38,10 @@
       purpose: "Your cookie choices, so we don't ask on every visit." },
     { name: KEYS.lastSeen, kind: "localStorage", category: "necessary", duration: "Until you clear it",
       purpose: "The newest graded pick you've seen on the record, so we can celebrate wins since your last visit." },
+    { name: "sharksheet:mybooks", kind: "localStorage", category: "necessary", duration: "Until you clear it",
+      purpose: "The sportsbooks you told us you use, so odds can show the best price among them. Only set if you choose books." },
+    { name: "sharksheet:slip", kind: "sessionStorage", category: "necessary", duration: "Until you close the tab",
+      purpose: "The bets on your bet slip while you move between pages." },
     { name: "sb-…-auth-token", kind: "localStorage", category: "necessary", duration: "Until you sign out",
       purpose: "Keeps you signed in to the bet tracker (set by our database provider, Supabase). Only if you sign in." },
   ];
@@ -275,6 +279,28 @@
     }
   }
 
+  // ---------- 5. Phone tab bar ----------
+  const TABS = [
+    ["/", "Home", ["/"], "M4 11l8-7 8 7v9h-5v-6H9v6H4z"],
+    ["/odds/", "Odds", ["/odds/", "/game/", "/ev/", "/markets/"], "M4 20V10M10 20V4M16 20v-8M22 20H2"],
+    ["/record/", "Record", ["/record/", "/pick/"], "M5 4h14v16H5zM9 9h6M9 13h6M9 17h3"],
+    ["/tracker/", "Tracker", ["/tracker/"], "M4 18l5-6 4 4 7-9M15 7h5v5"],
+    ["/tools/", "Tools", ["/tools/"], "M5 3h14v18H5zM8 7h8M8 11h2M12 11h2M8 15h2M12 15h2M16 11v6"],
+  ];
+  function tabBar() {
+    if (document.querySelector(".tabbar")) return;
+    const path = location.pathname;
+    const nav = document.createElement("nav");
+    nav.className = "tabbar";
+    nav.setAttribute("aria-label", "Main");
+    nav.innerHTML = TABS.map(([href, label, prefixes, icon]) => {
+      const current = prefixes.some((p) => (p === "/" ? path === "/" || path === "/index.html" : path.startsWith(p)));
+      return '<a href="' + href + '"' + (current ? ' aria-current="page"' : "") + '><svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + icon + '"/></svg><span>' + label + "</span></a>";
+    }).join("");
+    document.body.appendChild(nav);
+    document.documentElement.classList.add("has-tabbar");
+  }
+
   window.Site = { place, setPlace, onPlace, whenAgeConfirmed, consent, saveConsent, STORAGE, KEYS };
 
   document.addEventListener("DOMContentLoaded", async () => {
@@ -284,6 +310,7 @@
     // A location found from the connection arrives after other scripts may have drawn: tell them.
     if (current !== before) listeners.forEach((fn) => fn(place()));
     onPlace(renderFooter);
+    tabBar();
     renderCookiePage();
     checkAge();
     maybeBanner();

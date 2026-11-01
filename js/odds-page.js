@@ -43,8 +43,14 @@
     const b = U.books();
     $("odds-notice").innerHTML = U.notice(b.status, b.place);
     U.bindNotice($("odds-notice"));
+    // Redraw the "my books" switch only when the place changes (keeps it open while you tick books).
+    const code = b.place ? b.place.code : "";
+    if ($("books-control").dataset.place !== code) {
+      U.booksControl($("books-control"), load);
+      $("books-control").dataset.place = code;
+    }
     $("odds-intro").textContent = b.place && b.status === "ok"
-      ? "The best price for every game across the " + b.ids.length + " sportsbooks licensed in " + b.place.name + "."
+      ? "The best price for every game across " + (b.mine ? "your " + b.ids.length + " sportsbook" + (b.ids.length === 1 ? "" : "s") : "the " + b.ids.length + " sportsbooks licensed in " + b.place.name) + "."
       : "The best price for every game across the sportsbooks licensed where you are.";
 
     try {

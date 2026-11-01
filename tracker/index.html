@@ -48,6 +48,8 @@
     <script src="/js/teams.js" defer></script>
     <script src="/js/db.js" defer></script>
     <script src="/js/ledger.js" defer></script>
+    <script src="/js/odds-ui.js" defer></script>
+    <script src="/js/slip.js" defer></script>
     <script src="/js/money-rain.js" defer></script>
     <script src="/js/tracker.js" defer></script>
   </head>
@@ -278,6 +280,10 @@
         <!-- ===== Settings ===== -->
         <section class="card section" aria-labelledby="settings-h">
           <h2 id="settings-h">Your settings</h2>
+          <h3 style="margin-top: var(--space-4)">My sportsbooks</h3>
+          <p class="muted">Tick the books you use. Odds pages can then show the best price among just those. Saved on this device.</p>
+          <div id="my-books"><p class="muted">Choose your location at the bottom of the page to see the books licensed there.</p></div>
+          <h3 style="margin-top: var(--space-5)">Units and currency</h3>
           <form id="settings-form" class="tool__form" novalidate>
             <div class="tool__row">
               <div class="field">

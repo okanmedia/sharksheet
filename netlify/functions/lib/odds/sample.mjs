@@ -52,9 +52,11 @@ export function sampleRounds(teams, now = new Date()) {
         const away = shuffled[g * 2 + 1];
         const starts = new Date(date.getTime() + (23 + g * 0.5) * 3600e3); // 7pm ET-ish onwards
         const baseP = 0.3 + r() * 0.4;
-        const drift = (r() - 0.5) * 0.08; // how far the market moves over 48h
+        // How far the market moves over 48h: most games a little, about one in five enough to count as steam.
+        const drift = (r() - 0.5) * (r() < 0.2 ? 0.08 : 0.03);
         const books = [...US, ...CA].filter(() => r() > 0.15);
-        const bookNoise = Object.fromEntries(books.map((b) => [b, { m: 0.035 + r() * 0.03, p: (r() - 0.5) * 0.04, line: r() }]));
+        // Each book's margin (4-6%) and how far its opinion strays from the market (±0.6%; a few stray further).
+        const bookNoise = Object.fromEntries(books.map((b) => [b, { m: 0.04 + r() * 0.02, p: (r() - 0.5) * (r() < 0.08 ? 0.04 : 0.012), line: r() }]));
         HOURS_AGO.forEach((h, i) => {
           if (starts.getTime() - h * 3600e3 > now.getTime() + 7 * 86400e3) return;
           const p = Math.min(0.85, Math.max(0.15, baseP + drift * (i / (HOURS_AGO.length - 1))));

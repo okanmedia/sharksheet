@@ -10,7 +10,7 @@
   The <span> keeps its size classes; the SVG fills it.
 */
 (function () {
-  const KINDS = ["parlay", "sharp", "prop", "arb", "straight"];
+  const KINDS = ["parlay", "sharp", "prop", "arb", "straight", "ev", "steam"];
   const cache = {}; // kind -> Promise<string> of the SVG source
   let uid = 0; // makes every inlined copy's ids unique
 

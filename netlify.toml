@@ -51,6 +51,14 @@
   to = "/odds/"
   status = 301
 [[redirects]]
+  from = "/ev"
+  to = "/ev/"
+  status = 301
+[[redirects]]
+  from = "/markets"
+  to = "/markets/"
+  status = 301
+[[redirects]]
   from = "/tracker"
   to = "/tracker/"
   status = 301

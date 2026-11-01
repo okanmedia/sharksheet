@@ -85,13 +85,22 @@
     );
   }
 
-  function table(prices, markets, rows, place) {
+  /** What a price is called on the slip: "Mavericks ML", "Mavericks +3.5", "Over 226.5". */
+  function legLabel(m, o, line, away, home) {
+    const team = o === "home" ? home : o === "away" ? away : null;
+    const name = team ? team.short_name : "";
+    if (m === "moneyline") return name + " ML";
+    if (m === "spread") return name + " " + U.line(m, line);
+    return (o === "over" ? "Over " : "Under ") + U.line(m, line);
+  }
+
+  function table(prices, markets, rows, place, ev, away, home) {
     const bookIds = [...new Set(prices.map((p) => p.book_id))].sort((a, b) => U.bookName(a).localeCompare(U.bookName(b)));
     if (!bookIds.length) return "";
     const get = (m, o, b) => prices.find((p) => p.market === m && p.outcome === o && p.book_id === b);
     let html =
       '<section class="section" aria-labelledby="table-h"><h2 id="table-h">Every sportsbook</h2>' +
-      '<p class="muted">Best price in each row is <span class="best-key">highlighted</span>. Spreads and totals only compare books on the main line.</p>' +
+      '<p class="muted">Best price in each row is <span class="best-key">highlighted</span>. Spreads and totals only compare books on the main line. Tap a price to add it to your bet slip.</p>' +
       '<div class="table-wrap odds-table-wrap"><table class="table odds-table"><thead><tr><th scope="col">Bet</th>' +
       bookIds.map((b) => '<th scope="col">' + U.bookLink(b, place) + "</th>").join("") + "</tr></thead><tbody>";
     for (const [m, o, label] of rows) {
@@ -107,9 +116,17 @@
         }
         const offLine = main !== null && Number(c.line) !== main;
         const isBest = !offLine && U.payoutKey(c.price_american) === bestKey;
+        // Each price is a button that adds it to the bet slip.
+        const label = legLabel(m, o, c.line, away, home);
+        const leg = {
+          id: ev.id + ":" + m + ":" + o, eventId: ev.id, game: ev.name, league: ev.league, label,
+          market: m, outcome: o, line: c.line == null ? null : Number(c.line), price: c.price_american,
+          book: c.book_id, bookName: U.bookName(c.book_id),
+        };
         html +=
-          '<td class="num' + (isBest ? " is-best" : "") + (offLine ? " is-off" : "") + '"' + (isBest ? ' aria-label="' + esc(U.price(c.price_american)) + ', best price"' : "") + ">" +
-          (m !== "moneyline" ? '<span class="odds-table__line">' + esc(U.line(m, c.line)) + "</span> " : "") + esc(U.price(c.price_american)) + "</td>";
+          '<td class="num' + (isBest ? " is-best" : "") + (offLine ? " is-off" : "") + '">' +
+          '<button type="button" class="price-btn" data-slip-leg="' + esc(JSON.stringify(leg)) + '" aria-label="Add ' + esc(label + " " + U.price(c.price_american) + " at " + U.bookName(c.book_id)) + (isBest ? ", best price" : "") + ' to bet slip">' +
+          (m !== "moneyline" ? '<span class="odds-table__line">' + esc(U.line(m, c.line)) + "</span> " : "") + esc(U.price(c.price_american)) + "</button></td>";
       }
       html += "</tr>";
     }
@@ -212,10 +229,13 @@
       body.innerHTML =
         (ev.is_sample ? '<p class="sample-banner"><strong>Sample data.</strong> Made-up odds for previewing the site, not real prices.</p>' : "") +
         matchup(prices, away, home, b.place) +
-        table(prices, markets, rowsFor(away, home), b.place) +
+        '<div id="books-control"></div>' +
+        table(prices, markets, rowsFor(away, home), b.place, ev, away, home) +
         (ml ? '<section class="section" aria-labelledby="move-h"><h2 id="move-h">How the line has moved</h2>' +
           '<p class="muted">Each team\'s fair chance to win, from the moneyline prices at books licensed in ' + esc(b.place.name) + ".</p>" +
           '<div class="card"><div class="chart-box"><canvas id="chart-move" role="img" aria-label="Fair win chance over time"></canvas></div></div></section>' : "");
+
+      U.booksControl($("books-control"), load);
 
       // The chart (and Chart.js) load when it scrolls into view.
       if (ml) {
