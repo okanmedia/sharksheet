@@ -40,17 +40,12 @@
 
   const STATUS_LABEL = { pending: "Pending", win: "Win", loss: "Loss", push: "Push", void: "Void", cashout: "Cashed out" };
 
-  const whenFmt = new Intl.DateTimeFormat("en-US", {
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-    hour: "numeric",
-    minute: "2-digit",
-    timeZoneName: "short",
-  });
+  // Made on first use: setting up a time-zone formatter is slow, so pages that never show a time skip it.
+  let whenFmt = null;
 
   function when(date) {
     // "Tue, Nov 3, 7:30 PM EST" -> "Tue, Nov 3 · 7:30 PM EST"
+    whenFmt = whenFmt || new Intl.DateTimeFormat("en-US", { weekday: "short", month: "short", day: "numeric", hour: "numeric", minute: "2-digit", timeZoneName: "short" });
     return whenFmt.format(new Date(date)).replace(/, (\d{1,2}:\d{2})/, " · $1");
   }
 

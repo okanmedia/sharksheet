@@ -304,62 +304,122 @@
   }
 
   // ---------- Template: weekly record recap ----------
+  // A playing card like the pick card: the week's units as the hero number, the
+  // results in order, a small units line, three stat tiles and the picks.
+  // Losing weeks get exactly the same treatment: numbers in the loss colour, no spin.
   function recap(H, d, assets) {
     const c = colours();
     const story = H > 1500;
+    const picks = (d.picks || []).slice(0, story ? 8 : 4);
+    const allPicks = d.picks || [];
+    const units = Number(String(d.units).replace("−", "-").replace("u", ""));
+    const up = units > 0, down = units < 0;
+    const unitsColour = up ? c.win : down ? c.lossText : c.ivory;
+    const unitsOf = (p) => Number(String(p.profit).replace("−", "-").replace("u", ""));
+
     return frame(H, "Weekly recap", assets, (y0, y1) => {
+      const x = 72, w = W - 144, inner = w - 140, cx = W / 2;
       const parts = [];
-      let y = y0 + 30;
-      const title = fit(d.title || "The week", F.display, 700, story ? 112 : 96, 56, W - 144, 2);
-      for (const line of title.lines) {
-        y += title.size;
-        parts.push(text(72, y, line, { family: F.display, weight: 700, size: title.size }));
-      }
-      if (d.range) {
-        y += 56;
-        parts.push(label(72, y, d.range, 30, c.muted));
+      let y = 0;
+
+      // Dates and title
+      y += 92;
+      parts.push(label(cx, y, d.range || "", 28, c.muted, "middle"));
+      const title = fit(d.title || "The week", F.display, 700, story ? 84 : 72, 44, inner, 1);
+      y += title.size + 18;
+      parts.push(text(cx, y, title.lines[0], { family: F.display, weight: 700, size: title.size, anchor: "middle" }));
+
+      // Hero: the units
+      const hero = Number.isFinite(units) ? signed(units, "u") : String(d.units || "");
+      const hs = Math.min(story ? 200 : 176, 176 * (inner / Math.max(inner, width(hero, F.mono, 700, 176))));
+      y += hs + 26;
+      parts.push(text(cx, y, hero, { family: F.mono, weight: 700, size: Math.round(hs), fill: unitsColour, anchor: "middle", spacing: -0.03 }));
+      y += 84;
+      parts.push(text(cx, y, d.record || "", { family: F.mono, weight: 700, size: 52, anchor: "middle" }));
+      y += 38;
+      parts.push(label(cx, y, "Wins · Losses · Pushes", 22, c.muted, "middle"));
+
+      // Results strip: one dot per pick, in order
+      if (allPicks.length) {
+        const shown = allPicks.slice(0, 14);
+        const r = shown.length > 10 ? 22 : 26;
+        const gap = 10;
+        const stripW = shown.length * (2 * r) + (shown.length - 1) * gap;
+        let dx = cx - stripW / 2 + r;
+        y += 70;
+        for (const p of shown) {
+          parts.push(resultDot(p.status, dx, y, r));
+          dx += 2 * r + gap;
+        }
+        y += r;
       }
 
-      // 2×2 scoreboard
-      y += 50;
-      const tileW = (W - 144 - 24) / 2;
-      const tileH = story ? 200 : 170;
-      const units = Number(d.units);
-      const tiles = [
-        ["Record", d.record || "0-0-0", c.ivory],
-        ["Units", Number.isFinite(units) ? signed(units, "u") : d.units || "", units > 0 ? c.win : units < 0 ? c.lossText : c.ivory],
-        ["ROI", d.roi || "—", c.ivory],
-        ["Win rate", d.winRate || "—", c.ivory],
-      ];
-      tiles.forEach(([k, v, col], i) => {
-        const tx = 72 + (i % 2) * (tileW + 24);
-        const ty = y + Math.floor(i / 2) * (tileH + 24);
-        parts.push('<rect x="' + tx + '" y="' + ty + '" width="' + tileW + '" height="' + tileH + '" rx="24" fill="' + c.raised + '" stroke="' + c.high + '" stroke-width="2"/>');
-        parts.push(label(tx + 36, ty + 58, k, 28));
-        const vs = Math.min(story ? 84 : 76, 76 * ((tileW - 72) / Math.max(tileW - 72, width(v, F.mono, 700, 76))));
-        parts.push(text(tx + 36, ty + tileH - 40, v, { family: F.mono, weight: 700, size: Math.round(vs), fill: col }));
+      // Units line across the week
+      const series = [0];
+      for (const p of allPicks) series.push(series[series.length - 1] + (Number.isFinite(unitsOf(p)) ? unitsOf(p) : 0));
+      if (series.length > 2) {
+        const sh = story ? 170 : 104;
+        y += 48;
+        const lo = Math.min(0, ...series), hi = Math.max(0, ...series);
+        const span = hi - lo || 1;
+        const sx = (i) => x + 70 + (i / (series.length - 1)) * inner;
+        const sy = (v) => y + sh - ((v - lo) / span) * sh;
+        const path = series.map((v, i) => (i ? "L" : "M") + sx(i).toFixed(1) + " " + sy(v).toFixed(1)).join(" ");
+        const area = path + " L" + sx(series.length - 1).toFixed(1) + " " + sy(0).toFixed(1) + " L" + sx(0).toFixed(1) + " " + sy(0).toFixed(1) + " Z";
+        parts.push('<path d="' + area + '" fill="' + (down ? c.loss : c.brass) + '" fill-opacity="0.18"/>');
+        parts.push('<line x1="' + sx(0) + '" x2="' + sx(series.length - 1) + '" y1="' + sy(0) + '" y2="' + sy(0) + '" stroke="' + c.muted + '" stroke-width="2" stroke-dasharray="6 6"/>');
+        parts.push('<path d="' + path + '" fill="none" stroke="' + c.brass + '" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/>');
+        parts.push('<circle cx="' + sx(series.length - 1) + '" cy="' + sy(series[series.length - 1]) + '" r="10" fill="' + unitsColour + '" stroke="' + c.raised + '" stroke-width="4"/>');
+        y += sh;
+      }
+
+      // Three tiles
+      y += 52;
+      const tiles = [["ROI", d.roi || "—"], ["Win rate", d.winRate || "—"], ["Picks", String(allPicks.length || "—")]];
+      const tw = (inner - 2 * 20) / 3, th = 128;
+      tiles.forEach(([k, v], i) => {
+        const tx = x + 70 + i * (tw + 20);
+        parts.push('<rect x="' + tx + '" y="' + y + '" width="' + tw + '" height="' + th + '" rx="18" fill="' + c.emerald + '" stroke="' + c.high + '" stroke-width="2"/>');
+        parts.push(label(tx + tw / 2, y + 44, k, 22, c.brass, "middle"));
+        const vs = Math.min(50, 50 * ((tw - 30) / Math.max(tw - 30, width(v, F.mono, 700, 50))));
+        parts.push(text(tx + tw / 2, y + 104, v, { family: F.mono, weight: 700, size: Math.round(vs), anchor: "middle" }));
       });
-      y += tileH * 2 + 24;
+      y += th;
 
-      // The picks, wins and losses alike.
-      const picks = (d.picks || []).slice(0, story ? 9 : 6);
+      // The picks, wins and losses alike
       if (picks.length) {
-        y += 40;
-        const rowH = story ? 76 : 66;
+        y += 30;
+        const rowH = 58;
         for (const p of picks) {
           y += rowH;
-          if (y > y1 - 70) break;
-          parts.push(resultDot(p.status, 96, y - 12, 24));
-          const sel = fit(p.selection, F.body, 500, 34, 24, W - 144 - 360, 1);
-          parts.push(text(140, y, sel.lines[0] || "", { family: F.body, weight: 500, size: sel.size }));
-          parts.push(text(W - 250, y, p.odds || "", { family: F.mono, weight: 600, size: 32, fill: c.muted, anchor: "end" }));
-          const pu = Number(String(p.profit).replace("−", "-").replace("u", ""));
-          parts.push(text(W - 72, y, Number.isFinite(pu) ? signed(pu, "u") : p.profit || "", { family: F.mono, weight: 600, size: 32, fill: pu > 0 ? c.win : pu < 0 ? c.lossText : c.muted, anchor: "end" }));
+          parts.push('<rect x="' + (x + 70) + '" y="' + (y - rowH + 14) + '" width="' + inner + '" height="1.5" fill="' + c.high + '"/>');
+          parts.push(resultDot(p.status, x + 92, y - 14, 18));
+          const sel = fit(p.selection, F.body, 500, 30, 22, inner - 300, 1);
+          parts.push(text(x + 124, y - 4, sel.lines[0] || "", { family: F.body, weight: 500, size: sel.size }));
+          parts.push(text(x + 70 + inner - 150, y - 4, p.odds || "", { family: F.mono, weight: 600, size: 28, fill: c.muted, anchor: "end" }));
+          const pu = unitsOf(p);
+          parts.push(text(x + 70 + inner, y - 4, Number.isFinite(pu) ? signed(pu, "u") : p.profit || "", { family: F.mono, weight: 700, size: 28, fill: pu > 0 ? c.win : pu < 0 ? c.lossText : c.muted, anchor: "end" }));
+        }
+        if (allPicks.length > picks.length) {
+          y += 44;
+          parts.push(text(cx, y, "+ " + (allPicks.length - picks.length) + " more on the record", { family: F.body, weight: 400, size: 24, fill: c.muted, anchor: "middle" }));
         }
       }
-      y = Math.min(y + 90, y1 - 10);
-      parts.push(text(72, y, "Every pick is posted before the game: sharksheet.io/record", { family: F.body, weight: 400, size: 28, fill: c.muted }));
-      return parts.join("");
+      y += 56;
+      parts.push(text(cx, y, "Every pick posted before the game · sharksheet.io/record", { family: F.body, weight: 400, size: 24, fill: c.muted, anchor: "middle" }));
+      y += 120; // room for the bottom corner mark
+
+      // Fit the card between header and footer, centred (same as the pick card).
+      const cardH = y;
+      const room = y1 - y0;
+      const scale = Math.min(1, room / cardH);
+      const top = y0 + (room - cardH * scale) / 2;
+      const card =
+        '<rect x="' + x + '" y="0" width="' + w + '" height="' + cardH + '" rx="36" fill="' + c.raised + '"/>' +
+        '<rect x="' + (x + 20) + '" y="20" width="' + (w - 40) + '" height="' + (cardH - 40) + '" rx="22" fill="none" stroke="' + c.brass + '" stroke-width="3"/>' +
+        corner(x + 70, 92, false) + corner(x + w - 70, cardH - 92, true) +
+        parts.join("");
+      return '<g transform="translate(' + (W - W * scale) / 2 + " " + top + ") scale(" + scale + ')">' + card + "</g>";
     });
   }
 

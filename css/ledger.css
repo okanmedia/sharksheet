@@ -385,3 +385,101 @@
   border-radius: var(--radius-pill);
   font-size: var(--text-xs);
 }
+
+/* ---------- Record charts ---------- */
+.chart-card {
+  display: grid;
+  gap: var(--space-2);
+  align-content: start;
+}
+.chart-card__head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--space-3);
+}
+.chart-card__total {
+  font-size: var(--text-3xl);
+  font-weight: 700;
+  line-height: 1;
+}
+.chart-card__sub {
+  font-size: var(--text-sm);
+}
+.chart-box--tall {
+  height: 280px;
+}
+.chart-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.chart-legend .result {
+  width: 18px;
+  height: 18px;
+  font-size: 10px;
+  margin-left: var(--space-2);
+}
+.chart-legend .result:first-child {
+  margin-left: 0;
+}
+.type-bars {
+  display: grid;
+  gap: var(--space-4);
+  margin: var(--space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.type-bar {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: var(--space-3);
+  align-items: center;
+}
+.type-bar__body {
+  display: grid;
+  gap: var(--space-1);
+}
+.type-bar__top {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+.type-bar__top .num {
+  font-weight: 700;
+}
+/* A centre line at 0: profit grows right, loss grows left. */
+.type-bar__track {
+  position: relative;
+  height: 10px;
+  border-radius: var(--radius-pill);
+  background: var(--emerald);
+}
+.type-bar__track::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--ivory-muted);
+}
+.type-bar__fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.type-bar__fill.is-up {
+  background: var(--win);
+  border-radius: 0 var(--radius-pill) var(--radius-pill) 0;
+}
+.type-bar__fill.is-down {
+  background: var(--loss);
+  border-radius: var(--radius-pill) 0 0 var(--radius-pill);
+}
+.type-bar__meta {
+  font-size: var(--text-xs);
+}

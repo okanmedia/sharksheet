@@ -83,8 +83,12 @@
 
       <section class="section" aria-labelledby="slate-h">
         <div class="section-head"><h2 id="slate-h">Today's games</h2><a href="/odds/">All odds →</a></div>
+        <!-- Four card-shaped placeholders hold the space until the games load (no jump). -->
+        <div id="slate" class="game-list" aria-live="polite">
+          <div class="game-card card is-loading" aria-hidden="true"></div><div class="game-card card is-loading" aria-hidden="true"></div>
+          <div class="game-card card is-loading" aria-hidden="true"></div><div class="game-card card is-loading" aria-hidden="true"></div>
+        </div>
         <div id="slate-notice"></div>
-        <div id="slate" class="game-list" aria-live="polite"></div>
       </section>
 
       <h2 class="section" id="tools-h">Free calculators</h2>

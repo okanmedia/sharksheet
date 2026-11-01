@@ -112,13 +112,19 @@
       <section class="section" aria-labelledby="charts-h">
         <h2 id="charts-h" class="visually-hidden">Charts</h2>
         <div class="charts">
-          <div class="card">
-            <p class="label">Units over time</p>
-            <div class="chart-box"><canvas id="chart-units" role="img" aria-label="Cumulative units over time"></canvas></div>
+          <div class="card chart-card">
+            <div class="chart-card__head">
+              <p class="label">Units over time</p>
+              <p class="chart-card__total num" id="units-total">—</p>
+            </div>
+            <p class="muted chart-card__sub" id="units-sub">&nbsp;</p>
+            <div class="chart-box chart-box--tall"><canvas id="chart-units" role="img" aria-label="Cumulative units over time"></canvas></div>
+            <p class="chart-legend"><span class="result result--win" aria-hidden="true">W</span> win <span class="result result--loss" aria-hidden="true">L</span> loss <span class="result result--push" aria-hidden="true">P</span> push</p>
           </div>
-          <div class="card">
-            <p class="label">ROI by pick type</p>
-            <div class="chart-box"><canvas id="chart-roi" role="img" aria-label="Return on investment by pick type"></canvas></div>
+          <div class="card chart-card">
+            <p class="label">Return by pick type</p>
+            <p class="muted chart-card__sub">ROI: profit for every unit risked. Bars grow right for profit, left for loss.</p>
+            <ul class="type-bars" id="type-bars"></ul>
           </div>
         </div>
       </section>

@@ -25,6 +25,9 @@
     return (same(date, today) ? "Today · " : same(date, tomorrow) ? "Tomorrow · " : "") + dayFmt.format(date);
   }
 
+  const BATCH = 12;
+  let renderToken = null;
+
   async function load() {
     const list = $("odds-list");
     const lg = league();
@@ -41,8 +44,8 @@
       return;
     }
     const b = U.books();
-    $("odds-notice").innerHTML = U.notice(b.status, b.place);
-    U.bindNotice($("odds-notice"));
+    // The location notice goes inside the games area, which holds its space while loading (no jump).
+    const notice = U.notice(b.status, b.place);
     // Redraw the "my books" switch only when the place changes (keeps it open while you tick books).
     const code = b.place ? b.place.code : "";
     if ($("books-control").dataset.place !== code) {
@@ -57,22 +60,36 @@
       const [rows, teams] = await Promise.all([window.DB.oddsBoard(b.ids, lg), window.DB.teams()]);
       const games = U.group(rows);
       if (!games.length) {
-        list.innerHTML = '<p class="notice-box">No ' + (lg ? window.Ledger.leagueLabel(lg) + " " : "") + "games with odds in the next 7 days.</p>";
+        list.innerHTML = notice + '<p class="notice-box">No ' + (lg ? window.Ledger.leagueLabel(lg) + " " : "") + "games with odds in the next 7 days.</p>";
+        U.bindNotice(list);
         return;
       }
-      let html = games.some((g) => g.is_sample)
-        ? '<p class="sample-banner"><strong>Sample data.</strong> These are made-up odds for previewing the site, not real prices.</p>'
-        : "";
+      list.innerHTML =
+        notice +
+        (games.some((g) => g.is_sample)
+          ? '<p class="sample-banner"><strong>Sample data.</strong> These are made-up odds for previewing the site, not real prices.</p>'
+          : "");
+      U.bindNotice(list);
+      // Cards go in batches: the first screenful at once, the rest a moment later, so the
+      // page never freezes while a long week of games is drawn.
+      const token = (renderToken = {});
       let day = "";
-      for (const g of games) {
-        const d = dayLabel(g.starts_at);
-        if (d !== day) {
-          html += (day ? "</div>" : "") + '<h2 class="day-head">' + esc(d) + '</h2><div class="game-list">';
-          day = d;
+      let group = null;
+      for (let i = 0; i < games.length; i += BATCH) {
+        if (i > 0) {
+          await new Promise((r) => setTimeout(r, 0));
+          if (token !== renderToken) return; // a newer load (filter, location) took over
         }
-        html += U.gameCard(g, teams);
+        for (const g of games.slice(i, i + BATCH)) {
+          const d = dayLabel(g.starts_at);
+          if (d !== day) {
+            list.insertAdjacentHTML("beforeend", '<h2 class="day-head">' + esc(d) + '</h2><div class="game-list"></div>');
+            group = list.lastElementChild;
+            day = d;
+          }
+          group.insertAdjacentHTML("beforeend", U.gameCard(g, teams));
+        }
       }
-      list.innerHTML = html + "</div>";
     } catch (err) {
       console.error(err);
       list.innerHTML = '<p class="notice-box">The odds couldn\'t load. Please refresh in a moment.</p>';

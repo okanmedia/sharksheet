@@ -538,3 +538,10 @@
 .winbar__draw {
   background: var(--ivory-muted) !important;
 }
+
+/* Placeholder while games load: the same height as a real card. */
+.game-card.is-loading {
+  min-height: 190px;
+  background: var(--surface);
+  opacity: 0.5;
+}

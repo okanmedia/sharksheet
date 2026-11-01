@@ -34,10 +34,11 @@
   }
   function drawChartsWhenVisible(rows, byType) {
     chartData = [rows, byType];
-    if (chartsVisible) loadChartJs().then(() => renderCharts(...chartData)).catch(() => {});
+    renderTypeBars(byType); // no library needed: draw now
+    renderCharts(rows); // the headline total now; the line once Chart.js has loaded
+    if (chartsVisible) loadChartJs().then(() => renderCharts(rows)).catch(() => renderCharts(rows));
   }
   let unitsChart = null;
-  let roiChart = null;
   let newWinIds = new Set();
 
   function css(name) {
@@ -113,15 +114,36 @@
   }
 
   // ---------- Charts ----------
-  function renderCharts(rows, byType) {
-    if (!window.Chart) return; // CDN blocked: the numbers and table still work
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    const ivoryMuted = css("--ivory-muted");
-    const grid = css("--emerald-high");
-    window.Chart.defaults.color = ivoryMuted;
-    window.Chart.defaults.font.family = css("--font-body");
-    window.Chart.defaults.animation = reduced ? false : { duration: 400 };
+  /** "Return by pick type": plain HTML bars (no chart library), drawn straight away. */
+  function renderTypeBars(byType) {
+    const list = $("type-bars");
+    const types = byType.filter((r) => r.roi != null).sort((a, b) => Number(b.roi) - Number(a.roi));
+    if (!types.length) {
+      list.innerHTML = '<li class="muted">No graded picks yet.</li>';
+      return;
+    }
+    const max = Math.max(...types.map((r) => Math.abs(Number(r.roi))), 0.01);
+    list.innerHTML = types
+      .map((r) => {
+        const roi = Number(r.roi);
+        const name = r.group_key.charAt(0).toUpperCase() + r.group_key.slice(1);
+        const width = Math.max(2, (Math.abs(roi) / max) * 50); // each side of the centre line is 50%
+        return (
+          '<li class="type-bar">' +
+          '<span class="chip chip--sm" data-chip="' + esc(r.group_key) + '" data-decorative></span>' +
+          '<div class="type-bar__body"><div class="type-bar__top"><strong>' + esc(name) + '</strong>' +
+          '<span class="num ' + (roi > 0 ? "profit-up" : roi < 0 ? "profit-down" : "") + '">' + (roi > 0 ? "+" : "") + pct(roi) + "</span></div>" +
+          '<div class="type-bar__track" aria-hidden="true"><span class="type-bar__fill ' + (roi >= 0 ? "is-up" : "is-down") +
+          '" style="width:' + width.toFixed(1) + "%;" + (roi >= 0 ? "left:50%" : "right:50%") + '"></span></div>' +
+          '<span class="muted num type-bar__meta">' + r.wins + "-" + r.losses + "-" + r.pushes + " · " + window.Odds.formatUnits(Number(r.units_won)) + "</span></div></li>"
+        );
+      })
+      .join("");
+    window.Chips.renderAll(list);
+  }
 
+  /** "Units over time": the running total, one dot per graded pick coloured by its result. */
+  function renderCharts(rows) {
     // Cumulative units, oldest game first, graded picks only.
     const graded = rows
       .filter((p) => p.status !== "pending")
@@ -131,55 +153,97 @@
       total += Number(p.profit_units);
       return Math.round(total * 100) / 100;
     })); // the line starts at 0 units
-    const dateFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
-    const labels = ["Start"].concat(graded.map((p) => dateFmt.format(new Date(p.event_start))));
+    const totalEl = $("units-total");
+    totalEl.textContent = graded.length ? window.Odds.formatUnits(total) : "—";
+    totalEl.className = "chart-card__total num " + (total > 0 ? "profit-up" : total < 0 ? "profit-down" : "");
+    const dayFmt = new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" });
+    $("units-sub").textContent = graded.length
+      ? graded.length + " graded pick" + (graded.length === 1 ? "" : "s") + " since " + dayFmt.format(new Date(graded[0].event_start))
+      : "No graded picks yet";
+    $("chart-units").setAttribute(
+      "aria-label",
+      graded.length ? "Cumulative units over " + graded.length + " graded picks, now " + window.Odds.formatUnits(total) : "No graded picks yet"
+    );
+    if (!window.Chart || !graded.length) return; // CDN blocked: the numbers and table still work
+
+    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const muted = css("--ivory-muted");
+    window.Chart.defaults.color = muted;
+    window.Chart.defaults.font.family = css("--font-body");
+    window.Chart.defaults.animation = reduced ? false : { duration: 500 };
+    const resultColour = { win: css("--win"), loss: css("--loss"), push: css("--push"), void: css("--push") };
+    const dotColours = [muted].concat(graded.map((p) => resultColour[p.status] || muted));
+    const labels = ["Start"].concat(graded.map((p) => dayFmt.format(new Date(p.event_start))));
+    const many = graded.length > 60;
+
+    /** Soft brass above zero, soft red below: fills follow the line, not the chart edge. */
+    const fade = (colour, up) => (ctx) => {
+      const { chart } = ctx;
+      if (!chart.chartArea) return colour;
+      const { top, bottom } = chart.chartArea;
+      const zero = chart.scales.y.getPixelForValue(0);
+      const g = chart.ctx.createLinearGradient(0, up ? top : bottom, 0, zero);
+      g.addColorStop(0, colour + "66");
+      g.addColorStop(1, colour + "00");
+      return g;
+    };
 
     if (unitsChart) unitsChart.destroy();
     unitsChart = new window.Chart($("chart-units"), {
       type: "line",
       data: {
         labels,
-        datasets: [{ data: points, borderColor: css("--brass"), backgroundColor: css("--brass"), borderWidth: 2, pointRadius: graded.length > 40 ? 0 : 2, tension: 0.2 }],
-      },
-      options: {
-        maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => window.Odds.formatUnits(c.parsed.y) } } },
-        scales: {
-          x: { grid: { display: false }, ticks: { maxTicksLimit: 6 } },
-          y: { grid: { color: grid }, ticks: { callback: (v) => v + "u" } },
-        },
-      },
-    });
-    $("chart-units").setAttribute(
-      "aria-label",
-      graded.length ? "Cumulative units over " + graded.length + " graded picks, now " + window.Odds.formatUnits(total) : "No graded picks yet"
-    );
-
-    const types = byType.filter((r) => r.roi != null);
-    if (roiChart) roiChart.destroy();
-    roiChart = new window.Chart($("chart-roi"), {
-      type: "bar",
-      data: {
-        labels: types.map((r) => r.group_key.charAt(0).toUpperCase() + r.group_key.slice(1)),
         datasets: [{
-          data: types.map((r) => Math.round(Number(r.roi) * 1000) / 10),
-          backgroundColor: types.map((r) => (Number(r.roi) >= 0 ? css("--win") : css("--loss"))),
-          borderRadius: 4,
+          data: points,
+          borderColor: css("--brass"),
+          borderWidth: 2.5,
+          tension: 0.25,
+          fill: { target: { value: 0 }, above: fade(css("--brass"), true), below: fade(css("--loss"), false) },
+          pointRadius: many ? 0 : 3.5,
+          pointHoverRadius: 6,
+          pointBackgroundColor: dotColours,
+          pointBorderColor: css("--emerald-raised"),
+          pointBorderWidth: 1.5,
         }],
       },
       options: {
         maintainAspectRatio: false,
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => c.parsed.y + "% ROI" } } },
+        interaction: { mode: "index", intersect: false },
+        plugins: {
+          legend: { display: false },
+          tooltip: {
+            backgroundColor: css("--ink"),
+            borderColor: css("--brass"),
+            borderWidth: 1,
+            padding: 10,
+            titleFont: { family: css("--font-body"), weight: "600" },
+            bodyFont: { family: css("--font-mono") },
+            callbacks: {
+              title: (items) => {
+                const i = items[0].dataIndex;
+                return i === 0 ? "Start" : graded[i - 1].selection + " · " + labels[i];
+              },
+              label: (c) => {
+                const i = c.dataIndex;
+                if (i === 0) return "0.00u";
+                const p = graded[i - 1];
+                return window.Ledger.STATUS_LABEL[p.status] + " " + window.Odds.formatUnits(Number(p.profit_units)) + "  ·  total " + window.Odds.formatUnits(c.parsed.y);
+              },
+            },
+          },
+        },
         scales: {
-          x: { grid: { display: false } },
-          y: { grid: { color: grid }, ticks: { callback: (v) => v + "%" } },
+          x: { grid: { display: false }, ticks: { maxTicksLimit: 6, maxRotation: 0 } },
+          y: {
+            grid: {
+              color: (c) => (c.tick.value === 0 ? muted : css("--emerald-high")),
+              lineWidth: (c) => (c.tick.value === 0 ? 1.5 : 1),
+            },
+            ticks: { callback: (v) => v + "u" },
+          },
         },
       },
     });
-    $("chart-roi").setAttribute(
-      "aria-label",
-      types.length ? "ROI by pick type: " + types.map((r) => r.group_key + " " + pct(r.roi)).join(", ") : "No graded picks yet"
-    );
   }
 
   // ---------- Money rain for wins since the last visit ----------

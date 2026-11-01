@@ -92,9 +92,14 @@
         <a href="/odds/?league=boxing" data-league="boxing">Boxing</a>
       </nav>
 
-      <div id="odds-notice"></div>
       <div id="books-control"></div>
-      <div id="odds-list" aria-live="polite"><p class="muted">Loading odds…</p></div>
+      <!-- Placeholder cards hold the space until the games arrive (no jump). -->
+      <div id="odds-list" aria-live="polite">
+        <div class="game-list" aria-hidden="true" style="margin-top: var(--space-6)">
+          <div class="game-card card is-loading"></div><div class="game-card card is-loading"></div><div class="game-card card is-loading"></div>
+          <div class="game-card card is-loading"></div><div class="game-card card is-loading"></div><div class="game-card card is-loading"></div>
+        </div>
+      </div>
     </main>
 
     <footer class="site-footer">

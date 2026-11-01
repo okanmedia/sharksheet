@@ -304,15 +304,19 @@
   window.Site = { place, setPlace, onPlace, whenAgeConfirmed, consent, saveConsent, STORAGE, KEYS };
 
   document.addEventListener("DOMContentLoaded", async () => {
+    tabBar();
+    // Ask straight away with what we know; if the connection's location arrives, the gate updates.
+    checkAge();
+    renderCookiePage();
     const before = current;
     await detect();
     if (current) write(KEYS.place, current);
     // A location found from the connection arrives after other scripts may have drawn: tell them.
     if (current !== before) listeners.forEach((fn) => fn(place()));
-    onPlace(renderFooter);
-    tabBar();
-    renderCookiePage();
+    // The connection may have told us the country (even without a province): re-check the age rule.
     checkAge();
+    // The footer's location menu (64 places) isn't urgent: build it when the browser is idle.
+    (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => onPlace(renderFooter));
     maybeBanner();
   });
 })();

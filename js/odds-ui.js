@@ -151,7 +151,9 @@
   }
 
   // ---------- Game cards (odds list and home page) ----------
-  const timeFmt = new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" });
+  // Made on first use (setting up a time-zone formatter is slow).
+  let fmt = null;
+  const timeFmt = { format: (d) => (fmt = fmt || new Intl.DateTimeFormat("en-US", { hour: "numeric", minute: "2-digit", timeZoneName: "short" })).format(d) };
   /** odds_board rows -> one object per game. */
   function group(rows) {
     const games = new Map();
