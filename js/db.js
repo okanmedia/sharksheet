@@ -22,6 +22,10 @@
     pick(id)                one ledger row, or null
     legs(pickIds)           parlay legs for those picks, grouped: Map pickId -> [legs]
     rangeFrom(range)        '7d' | '30d' | 'season' | 'all' -> Date or null
+    oddsBoard(books, league) games with the main line and best price per side among those books
+    event(id)               one game, or null
+    eventOdds(id)           { markets: [...], prices: [...] } every book's current price for a game
+    oddsHistory(marketId, books)  price history for one market (oldest first)
 
   filters = { sport, contentType, range } (all optional)
 */
@@ -159,5 +163,33 @@
     return byPick;
   }
 
-  window.DB = { configured, client: getClient, run, select, teams, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
+  // ---------- Odds (public) ----------
+  function oddsBoard(books, league) {
+    return rest("rpc/odds_board", { p_books: books, p_league: league || null });
+  }
+
+  async function event(id) {
+    const rows = await select("events", "select=*&id=eq." + encodeURIComponent(id) + "&limit=1");
+    return rows[0] || null;
+  }
+
+  async function eventOdds(id) {
+    const markets = await select("markets", "select=id,type,line&event_id=eq." + encodeURIComponent(id));
+    if (!markets.length) return { markets, prices: [] };
+    const prices = await select(
+      "odds_current",
+      "select=market_id,outcome,book_id,price_american,line,updated_at&market_id=in.(" + markets.map((m) => m.id).join(",") + ")"
+    );
+    return { markets, prices };
+  }
+
+  /** Newest 1,000 changes (Supabase's per-request cap), returned oldest first for charting. */
+  async function oddsHistory(marketId, books) {
+    const q = "select=outcome,book_id,price_american,captured_at&market_id=eq." + Number(marketId) +
+      (books && books.length ? "&book_id=in.(" + books.map(encodeURIComponent).join(",") + ")" : "") +
+      "&order=captured_at.desc&limit=1000";
+    return (await select("odds_snapshots", q)).reverse();
+  }
+
+  window.DB = { configured, client: getClient, run, select, teams, oddsBoard, event, eventOdds, oddsHistory, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
 })();

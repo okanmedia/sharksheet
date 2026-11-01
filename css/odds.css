@@ -1,0 +1,297 @@
+/*
+  odds.css — /odds/, /game/ and the home page slate.
+  Brass light (--brass-light) marks the best price: "act here". Results colours are never used for odds.
+*/
+
+/* ---------- League tabs ---------- */
+.league-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-top: var(--space-5);
+}
+.league-tabs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--tap);
+  padding: 0 var(--space-4);
+  border: 1px solid var(--text-muted);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-label);
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: var(--text-sm);
+  color: var(--text);
+  text-decoration: none;
+}
+.league-tabs a.is-current {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+
+.odds-notice {
+  display: grid;
+  gap: var(--space-3);
+}
+.odds-notice .select {
+  max-width: 320px;
+}
+.sample-banner {
+  margin-top: var(--space-5);
+  padding: var(--space-3) var(--space-4);
+  border: 1px dashed var(--brass-light);
+  border-radius: var(--radius-md);
+  color: var(--brass-light);
+  font-size: var(--text-sm);
+}
+.sample-tag {
+  display: inline-block;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--brass-light);
+  border-radius: var(--radius-pill);
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brass-light);
+}
+.day-head {
+  margin: var(--space-6) 0 var(--space-3);
+  font-size: var(--text-xl);
+}
+
+/* ---------- Game cards ---------- */
+.game-list {
+  display: grid;
+  gap: var(--space-3);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+}
+.game-card {
+  display: grid;
+  gap: var(--space-3);
+  padding: var(--space-4);
+  color: var(--text);
+  text-decoration: none;
+}
+.game-card:hover {
+  border-color: var(--accent);
+}
+.game-card__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.live-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: var(--brass);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .live-dot {
+    animation: live-pulse 1.6s ease-in-out infinite;
+  }
+}
+@keyframes live-pulse {
+  50% {
+    opacity: 0.35;
+  }
+}
+.game-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr));
+  gap: var(--space-2);
+  align-items: center;
+}
+.game-grid__h {
+  font-family: var(--font-label);
+  font-size: var(--text-xs);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  text-align: center;
+}
+.game-grid__team {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  font-weight: 500;
+}
+.game-grid__team span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.odds-cell {
+  display: grid;
+  justify-items: center;
+  padding: var(--space-1) 2px;
+  border-radius: var(--radius-sm);
+  background: var(--emerald);
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.odds-cell__line {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.odds-cell__price {
+  font-weight: 700;
+  color: var(--brass-light);
+}
+.odds-cell__book {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-body);
+  font-size: 10px;
+  color: var(--text-muted);
+}
+.odds-cell--empty {
+  min-height: 52px;
+  align-content: center;
+  color: var(--text-muted);
+}
+
+/* ---------- Game page ---------- */
+.game-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-top: var(--space-2);
+}
+.game-title .at {
+  font-family: var(--font-body);
+  font-size: var(--text-base);
+  color: var(--text-muted);
+}
+.matchup {
+  display: grid;
+  gap: var(--space-4);
+  margin-top: var(--space-5);
+}
+.matchup__sides {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-4);
+}
+.matchup__side {
+  display: grid;
+  justify-items: start;
+  gap: var(--space-1);
+}
+.matchup__name {
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 600;
+}
+.matchup__best .num {
+  font-size: var(--text-2xl);
+  font-weight: 700;
+  color: var(--brass-light);
+}
+.winbar {
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--brass);
+  overflow: hidden;
+}
+.winbar span {
+  display: block;
+  height: 100%;
+  background: var(--ivory);
+}
+.matchup__note {
+  font-size: var(--text-sm);
+}
+.odds-table-wrap {
+  margin-top: var(--space-3);
+}
+.odds-table th[scope="row"] {
+  position: sticky;
+  left: 0;
+  z-index: 1;
+  min-width: 150px;
+  background: var(--surface);
+  white-space: nowrap;
+}
+.odds-table thead th {
+  white-space: nowrap;
+}
+.odds-table td {
+  text-align: center;
+  white-space: nowrap;
+}
+.odds-table__line {
+  color: var(--text-muted);
+  font-size: var(--text-xs);
+}
+.odds-table td.is-best {
+  background: var(--brass-light);
+  color: var(--on-accent);
+  font-weight: 700;
+}
+.odds-table td.is-best .odds-table__line {
+  color: var(--on-accent);
+}
+.odds-table td.is-off {
+  color: var(--text-muted);
+}
+.best-key {
+  padding: 0 var(--space-1);
+  background: var(--brass-light);
+  color: var(--on-accent);
+}
+.fresh {
+  margin-top: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+/* ---------- Home: scoreboard strip and today's games ---------- */
+.scoreboard-strip {
+  display: flex;
+  gap: var(--space-2);
+  overflow-x: auto;
+  padding: var(--space-2) var(--gutter);
+  background: var(--ink);
+  scrollbar-width: thin;
+}
+.scoreboard-strip a {
+  display: grid;
+  flex: none;
+  gap: 2px;
+  min-width: 128px;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--divider);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-size: var(--text-xs);
+  text-decoration: none;
+}
+.scoreboard-strip a:hover {
+  border-color: var(--accent);
+}
+.scoreboard-strip .num {
+  color: var(--text-muted);
+}
+.scoreboard-strip {
+  min-height: 62px; /* reserved: no jump when the games load */
+  align-items: center;
+}
+.section-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-bottom: var(--space-4);
+}

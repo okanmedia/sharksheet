@@ -278,8 +278,11 @@
   window.Site = { place, setPlace, onPlace, whenAgeConfirmed, consent, saveConsent, STORAGE, KEYS };
 
   document.addEventListener("DOMContentLoaded", async () => {
+    const before = current;
     await detect();
     if (current) write(KEYS.place, current);
+    // A location found from the connection arrives after other scripts may have drawn: tell them.
+    if (current !== before) listeners.forEach((fn) => fn(place()));
     onPlace(renderFooter);
     renderCookiePage();
     checkAge();

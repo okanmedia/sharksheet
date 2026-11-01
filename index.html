@@ -35,9 +35,18 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/tools.css" />
+    <link rel="stylesheet" href="/css/ledger.css" />
+    <link rel="stylesheet" href="/css/odds.css" />
     <!-- Location, age gate, footer helpline and cookie banner (every page). -->
     <script src="/js/places.js" defer></script>
     <script src="/js/site.js" defer></script>
+    <script src="/js/config.js" defer></script>
+    <script src="/js/odds.js" defer></script>
+    <script src="/js/teams.js" defer></script>
+    <script src="/js/db.js" defer></script>
+    <script src="/js/ledger.js" defer></script>
+    <script src="/js/odds-ui.js" defer></script>
+    <script src="/js/home.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -51,23 +60,34 @@
           </picture>
         </a>
         <nav class="site-nav" aria-label="Main">
+          <a href="/odds/">Odds</a>
           <a href="/record/">Record</a>
           <a href="/tracker/">Tracker</a>
-          <a href="/tools/">Calculators</a>
+          <a href="/tools/">Tools</a>
         </nav>
       </div>
     </header>
+    <!-- Upcoming games (js/home.js). Its height is reserved so the page doesn't jump when it fills. -->
+    <nav class="scoreboard-strip" id="scoreboard" aria-label="Upcoming games"><span class="muted">Loading games…</span></nav>
 
     <main id="main" class="container tool">
       <section class="felt" style="margin-inline: calc(var(--gutter) * -1); padding: var(--space-7) var(--gutter); display: grid; gap: var(--space-4); justify-items: start">
         <p class="label label--brass">Sharp picks · Best payouts</p>
         <h1 style="max-width: 16ch">Know what it pays before you bet it.</h1>
-        <p class="muted" style="max-width: 52ch">Free calculators for parlays, odds and hedges. And <a href="/record/">every Sharksheet pick is on the public record</a>: posted before the game, graded, never deleted.</p>
+        <p class="muted" style="max-width: 52ch">The best price for every game across the sportsbooks licensed where you are, free betting calculators, and <a href="/record/">every Sharksheet pick on the public record</a>: posted before the game, graded, never deleted.</p>
         <div class="tool__actions">
-          <a class="btn btn--primary" href="/tools/parlay-calculator/">Parlay calculator</a>
-          <a class="btn btn--ghost" href="/tools/">All calculators</a>
+          <a class="btn btn--primary" href="/odds/">Today's odds</a>
+          <a class="btn btn--ghost" href="/tools/parlay-calculator/">Parlay calculator</a>
         </div>
       </section>
+
+      <section class="section" aria-labelledby="slate-h">
+        <div class="section-head"><h2 id="slate-h">Today's games</h2><a href="/odds/">All odds →</a></div>
+        <div id="slate-notice"></div>
+        <div id="slate" class="game-list" aria-live="polite"></div>
+      </section>
+
+      <h2 class="section" id="tools-h">Free calculators</h2>
       <ul class="tool-list">
         <li><a href="/tools/parlay-calculator/"><h2>Parlay calculator</h2><p>Stack your legs and see the combined odds and payout.</p></a></li>
         <li><a href="/tools/odds-converter/"><h2>Odds converter</h2><p>American, decimal, fractional and implied chance, all at once.</p></a></li>
