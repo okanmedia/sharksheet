@@ -244,6 +244,18 @@ begin
   get diagnostics n = row_count;
   if n <> 0 then raise exception 'FAIL: an admin deleted another user''s bet'; end if;
 
+  -- Odds are read-only from the browser.
+  begin
+    perform public.store_odds('evil', '[]'::jsonb);
+    raise exception 'FAIL: a signed-in user could call store_odds';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.events (league, home_team_id, away_team_id, name, starts_at) values ('nba', 1, 2, 'x', now());
+    raise exception 'FAIL: a signed-in user could insert an event';
+  exception when insufficient_privilege then null;
+  end;
+
   ---------------------------------------------------------------- signed out
   execute 'reset role';
   perform set_config('request.jwt.claim.sub', '', true);
@@ -269,6 +281,55 @@ begin
     raise exception 'FAIL: the database owner could edit a pick';
   exception when check_violation then null;
   end;
+
+  -- Live odds: store_odds matches teams, finds the same game from a second service
+  -- (even with home/away swapped), keeps history only on changes, and skips unknown teams.
+  perform public.store_odds('svc_a', jsonb_build_array(jsonb_build_object(
+    'external_id', 'a1', 'league', 'NBA', 'starts_at', later, 'observed_at', now() - interval '1 hour',
+    'home', 'New York Knicks', 'away', 'Boston Celtics',
+    'markets', jsonb_build_array(
+      jsonb_build_object('type', 'moneyline', 'prices', jsonb_build_array(
+        jsonb_build_object('book_id', 'fanduel', 'outcome', 'home', 'price', 124),
+        jsonb_build_object('book_id', 'fanduel', 'outcome', 'away', 'price', -145))),
+      jsonb_build_object('type', 'spread', 'prices', jsonb_build_array(
+        jsonb_build_object('book_id', 'fanduel', 'outcome', 'home', 'price', -110, 'line', 3),
+        jsonb_build_object('book_id', 'fanduel', 'outcome', 'away', 'price', -110, 'line', -3)))))));
+  -- A second service lists the same game the other way round, 30 minutes off, with a new book.
+  perform public.store_odds('svc_b', jsonb_build_array(jsonb_build_object(
+    'external_id', 'b9', 'league', 'nba', 'starts_at', later + interval '30 minutes',
+    'home', 'Celtics', 'away', 'NY Knicks',
+    'markets', jsonb_build_array(jsonb_build_object('type', 'moneyline', 'prices', jsonb_build_array(
+      jsonb_build_object('book_id', 'playnow', 'outcome', 'home', 'price', -150),
+      jsonb_build_object('book_id', 'playnow', 'outcome', 'away', 'price', 130),
+      jsonb_build_object('book_id', 'offshore-book', 'outcome', 'home', 'price', 200)))))));
+  select count(*) into n from public.events where name = 'Celtics at Knicks';
+  if n <> 1 then raise exception 'FAIL: the same game from two odds services made % events', n; end if;
+  if (select price_american from public.odds_current o join public.markets mk on mk.id = o.market_id
+       join public.events ev on ev.id = mk.event_id
+      where ev.name = 'Celtics at Knicks' and mk.type = 'moneyline' and o.book_id = 'playnow' and o.outcome = 'away') <> -150 then
+    raise exception 'FAIL: a swapped home/away service was not flipped';
+  end if;
+  if exists (select 1 from public.odds_current where book_id = 'offshore-book') then
+    raise exception 'FAIL: an unknown (unlicensed) book got in';
+  end if;
+  if (select line from public.markets mk join public.events ev on ev.id = mk.event_id where ev.name = 'Celtics at Knicks' and mk.type = 'spread') <> 3 then
+    raise exception 'FAIL: market main line not set';
+  end if;
+  -- Same price again: no new history row. A move: one new row.
+  select count(*) into n from public.odds_snapshots;
+  perform public.store_odds('svc_a', jsonb_build_array(jsonb_build_object(
+    'external_id', 'a1', 'league', 'NBA', 'starts_at', later, 'home', 'New York Knicks', 'away', 'Boston Celtics',
+    'markets', jsonb_build_array(jsonb_build_object('type', 'moneyline', 'prices', jsonb_build_array(
+      jsonb_build_object('book_id', 'fanduel', 'outcome', 'home', 'price', 124),
+      jsonb_build_object('book_id', 'fanduel', 'outcome', 'away', 'price', -150)))))));
+  if (select count(*) from public.odds_snapshots) <> n + 1 then
+    raise exception 'FAIL: odds history should add exactly one row for one price move';
+  end if;
+  perform public.store_odds('svc_a', jsonb_build_array(jsonb_build_object(
+    'external_id', 'zz', 'league', 'NBA', 'starts_at', later, 'home', 'Gotham Rogues', 'away', 'Boston Celtics', 'markets', '[]'::jsonb)));
+  if not exists (select 1 from public.unmatched_team_names where name = 'Gotham Rogues') then
+    raise exception 'FAIL: an unknown team name was not sent to the unmatched list';
+  end if;
 
   -- Team matching: spellings, aliases, ambiguity.
   if public.match_team('MONTRÉAL  Canadiens.', 'nhl') is null

@@ -9,12 +9,14 @@ A fresh `schema.sql` already has everything. If you ran it earlier, run each of 
 ```
 cat ~/sharksheet/supabase/migrations/002-parlay-push-pricing.sql
 cat ~/sharksheet/supabase/migrations/003-bet-breakdown.sql
+cat ~/sharksheet/supabase/migrations/004-odds.sql
 ```
 
 - `002`: pays a winning parlay with a pushed leg correctly (Phase 3).
 - `003`: the tracker's breakdown by sport, book, bet type and tag (Phase 4).
+- `004`: live odds tables (merge step M2).
 
-Both are safe to run twice. Then run `checks.sql` again; it should still say **All checks passed**.
+All are safe to run twice. Then run `checks.sql` again; it should still say **All checks passed**.
 
 ## 2. Put the public Supabase values in the site
 
@@ -44,7 +46,10 @@ gh repo create sharksheet --private --source . --push
 | `SUPABASE_URL` | Project URL | |
 | `SUPABASE_ANON_KEY` | anon / publishable key | |
 | `SUPABASE_SERVICE_KEY` | service_role / secret key | Tick **Contains secret values**. Scope: Functions only. |
-| `ODDS_API_KEY` | from the-odds-api.com | Tick **Contains secret values**. |
+| `ODDS_API_KEY` | from the-odds-api.com | Tick **Contains secret values**. Scores for grading, plus odds (Canadian books, and US books if you don't use SportsGameOdds). |
+| `SPORTSGAMEODDS_API_KEY` | from sportsgameodds.com (optional) | Tick **Contains secret values**. US books incl. bet365 and FanDuel. |
+| `ODDS_PROVIDERS` | optional | Leave empty to use every service you have a key for. `sample` shows made-up odds (labelled SAMPLE DATA) so you can preview the odds pages before paying. |
+| `SPORTSGAMEODDS_POLL_MINUTES` / `THE_ODDS_API_POLL_MINUTES` | optional | How often each service is checked. Defaults 5 and 30 minutes. |
 
 5. **Deploys → Trigger deploy → Deploy site** so the functions pick up the variables.
 6. Copy your site address (like `https://sharksheet-abc123.netlify.app`). In Supabase → **Authentication → URL Configuration**, add it to Redirect URLs as `https://sharksheet-abc123.netlify.app/**`.
@@ -73,6 +78,17 @@ Before you announce the tracker, set up your own email sender (Supabase → Auth
 - Open **/record/** and the pick's link (**/pick/1**).
 - **Link preview:** paste the pick link into a message to yourself on your phone. It should show the pick's title.
 - **Run the grader now** instead of waiting 30 minutes: Netlify → **Logs → Functions → grade-picks → Run now**. Its log line shows what it graded, flagged or is still waiting on.
+
+## Live odds: how they're collected, and what they cost
+
+Every 5 minutes the `ingest-odds` function checks whether each odds service is due (see the poll settings above), asks it for the next 7 days of NFL, NBA, MLB and NHL lines, and saves them. Only sportsbooks on our licensed list are kept; offshore books are dropped before they reach the database. Price history is kept for 30 days after each game.
+
+Credits (check current prices on each site before choosing a plan):
+- **The Odds API:** each league check costs 3 credits (Canadian books) or 9 (with US books). Leagues out of season are skipped for free. Every 30 minutes for 2 in-season leagues with US books is about 26,000 credits a month, so the free 500 is not enough for live odds.
+- **SportsGameOdds:** priced by plan; see sportsgameodds.com.
+- **To preview without paying:** set `ODDS_PROVIDERS` to `sample`.
+
+Logs: Netlify → Logs → Functions → ingest-odds. Team names a service spells differently show up in /admin under "Unmatched team names"; link them once.
 
 ## How grading works
 
