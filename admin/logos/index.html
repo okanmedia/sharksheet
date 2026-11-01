@@ -32,6 +32,9 @@
         font-size: var(--text-sm);
       }
     </style>
+    <!-- Location, age gate, footer helpline and cookie banner (every page). -->
+    <script src="/js/places.js" defer></script>
+    <script src="/js/site.js" defer></script>
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
     <script src="/js/config.js" defer></script>
     <script src="/js/teams.js" defer></script>
@@ -84,11 +87,14 @@
     <footer class="site-footer">
       <div class="container">
         <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
-        <p>
+        <!-- Filled in by js/site.js with the age rule and helpline for the visitor's location. -->
+        <p data-rg-line>
           For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
           most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
           <a href="/responsible-gambling/">Responsible gambling</a>
         </p>
+        <div class="site-footer__place" data-place-picker></div>
+        <p class="site-footer__links"><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/responsible-gambling/">Responsible gambling</a></p>
       </div>
     </footer>
 

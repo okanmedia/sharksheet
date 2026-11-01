@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Cookie Policy · Sharksheet</title>
+    <meta name="description" content="Everything Sharksheet stores in your browser, why, for how long, and how to change your choices." />
+    <link rel="canonical" href="https://sharksheet.io/cookies/" />
+
+    <!-- Social previews -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Sharksheet" />
+    <meta property="og:title" content="Cookie Policy · Sharksheet" />
+    <meta property="og:description" content="Everything Sharksheet stores in your browser, why, for how long, and how to change your choices." />
+    <meta property="og:url" content="https://sharksheet.io/cookies/" />
+    <meta property="og:image" content="https://sharksheet.io/brand/logo/7-applications/link-preview-1200x630.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <!-- Icons -->
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <link rel="icon" href="/favicon-16.png" sizes="16x16" type="image/png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <meta name="theme-color" content="#0B3B2C" />
+
+    <!-- Fonts and styles -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Fonts load without blocking the first paint (text shows in a fallback font for a moment). -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" /></noscript>
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <!-- Location, age gate, footer helpline and cookie banner (every page). -->
+    <script src="/js/places.js" defer></script>
+    <script src="/js/site.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <picture>
+            <!-- Narrow phones: the primary mark (logo guide: level 2 is for the website header) -->
+            <source media="(max-width: 479px)" srcset="/brand/logo/2-primary/sharksheet-primary-transparent.svg" width="40" height="40" />
+            <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/record/">Record</a>
+          <a href="/tracker/">Tracker</a>
+          <a href="/tools/">Calculators</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container tool legal" style="max-width: 860px">
+      <!-- DRAFT for legal review. The storage tables are generated from the list in js/site.js (Site.STORAGE). -->
+      <p class="label">Draft · effective [date]</p>
+      <h1>Cookie Policy</h1>
+      <div class="howto" style="margin-top: var(--space-5)">
+        <p>Cookies are small files a website stores in your browser. Your browser's local storage works the same way. This policy lists everything Sharksheet stores on your device and lets you change your choices. It's part of our <a href="/privacy/">Privacy Policy</a>.</p>
+
+        <h2 id="settings">Your choices</h2>
+        <form id="cookie-settings" class="tool__form" novalidate>
+          <p class="muted">Loading your choices…</p>
+        </form>
+
+        <h2>What we store</h2>
+        <div id="storage-tables"><p class="muted">The list loads with JavaScript.</p></div>
+
+        <h2>Clearing it</h2>
+        <p>You can delete everything we store at any time in your browser settings (site data for sharksheet.io). You'll be asked for your location and age again on your next visit.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <!-- Placeholder: sportsbook affiliate links are not live yet. -->
+        <div class="affiliate-placeholder">Sportsbook links coming soon</div>
+        <!-- Filled in by js/site.js with the age rule and helpline for the visitor's location. -->
+        <p data-rg-line>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+        <div class="site-footer__place" data-place-picker></div>
+        <p class="site-footer__links"><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/responsible-gambling/">Responsible gambling</a></p>
+      </div>
+    </footer>
+  </body>
+</html>

@@ -349,6 +349,67 @@
     return r;
   }
 
+  // ---------- Comparing books: best price, fair odds, +EV (ported from Locksheet) ----------
+
+  /** Best price for the bettor (highest payout) among American prices; missing ones are skipped. */
+  function bestPrice(americans) {
+    let best = null;
+    for (const a of americans || []) {
+      if (a == null || !Number.isFinite(a)) continue;
+      if (best === null || americanToDecimal(a) > americanToDecimal(best)) best = a;
+    }
+    return best;
+  }
+
+  /**
+   * Consensus fair probabilities: each book's market has its margin removed, then they're averaged.
+   * markets = one complete market per book, American prices, outcomes in the same order.
+   */
+  function consensusNoVig(markets) {
+    if (!markets || !markets.length) throw new OddsError("Need at least one book's market.");
+    const n = markets[0].length;
+    const fair = markets.map((m) => {
+      if (m.length !== n) throw new OddsError("Every book must price the same outcomes.");
+      return noVig(m.map(americanToDecimal)).probabilities;
+    });
+    return fair[0].map((_, i) => fair.reduce((sum, p) => sum + p[i], 0) / fair.length);
+  }
+
+  /** Expected value per 1 unit staked at an American price, given a fair win probability. 0.05 = +5%. */
+  function expectedValue(american, fairProbability) {
+    if (!(fairProbability > 0 && fairProbability < 1)) throw new OddsError("Fair probability must be between 0 and 1.");
+    return fairProbability * americanToDecimal(american) - 1;
+  }
+
+  /**
+   * +EV finder: each book's prices against a no-vig consensus of the OTHER books (so a book never
+   * grades itself). Needs minOtherBooks complete markets to call anything fair.
+   * books = [{ bookId, prices: [american, ...] }] -> spots sorted best first:
+   * [{ bookId, outcomeIndex, price, fairProbability, fairPrice, ev, consensusBooks }]
+   */
+  function findPositiveEv(books, { minEv = 0, minOtherBooks = 2 } = {}) {
+    const n = books[0] ? books[0].prices.length : 0;
+    if (books.some((b) => b.prices.length !== n)) throw new OddsError("Every book must price the same outcomes.");
+    const spots = [];
+    for (const book of books) {
+      const others = books.filter((b) => b.bookId !== book.bookId);
+      if (others.length < minOtherBooks) continue;
+      const fair = consensusNoVig(others.map((b) => b.prices));
+      book.prices.forEach((price, outcomeIndex) => {
+        const ev = expectedValue(price, fair[outcomeIndex]);
+        if (ev > minEv) {
+          spots.push({
+            bookId: book.bookId, outcomeIndex, price,
+            fairProbability: fair[outcomeIndex],
+            fairPrice: decimalToAmerican(1 / fair[outcomeIndex]),
+            ev, consensusBooks: others.length,
+          });
+        }
+      });
+    }
+    return spots.sort((a, b) => b.ev - a.ev);
+  }
+
   // ---------- Formatting (shared so every page shows numbers the same way) ----------
 
   /** +185 / -110. Rounded to whole numbers; exactly 2.00 shows as +100. */
@@ -411,6 +472,10 @@
     kelly,
     arbitrage,
     summarize,
+    bestPrice,
+    consensusNoVig,
+    expectedValue,
+    findPositiveEv,
     formatAmerican,
     formatDecimal,
     formatFractional,

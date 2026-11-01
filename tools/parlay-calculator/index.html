@@ -35,6 +35,9 @@
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/tools.css" />
+    <!-- Location, age gate, footer helpline and cookie banner (every page). -->
+    <script src="/js/places.js" defer></script>
+    <script src="/js/site.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -139,11 +142,14 @@
         <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
         <!-- Placeholder: sportsbook affiliate links are not live yet. -->
         <div class="affiliate-placeholder">Sportsbook links coming soon</div>
-        <p>
+        <!-- Filled in by js/site.js with the age rule and helpline for the visitor's location. -->
+        <p data-rg-line>
           For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
           most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
           <a href="/responsible-gambling/">Responsible gambling</a>
         </p>
+        <div class="site-footer__place" data-place-picker></div>
+        <p class="site-footer__links"><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/responsible-gambling/">Responsible gambling</a></p>
       </div>
     </footer>
     <script src="/js/odds.js" defer></script>

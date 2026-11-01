@@ -172,8 +172,10 @@
   else window.addEventListener("load", queue, { once: true });
 
   function whenRainReady(fn) {
-    if (rainReady) fn();
-    else waiting.push(fn);
+    // Never celebrate behind the age gate: wait until the visitor has confirmed their age.
+    const go = () => (rainReady ? fn() : waiting.push(fn));
+    if (window.Site) window.Site.whenAgeConfirmed(go);
+    else go();
   }
 
   function pickUrl(id) {

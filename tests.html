@@ -43,6 +43,7 @@
     </main>
 
     <script src="/js/odds.js"></script>
+    <script src="/js/places.js"></script>
     <script>
       // A tiny test runner: test(name, fn) records pass/fail; the helpers throw on mismatch.
       const results = [];
@@ -56,6 +57,9 @@
       }
       function eq(actual, expected, msg = "") {
         if (actual !== expected) throw new Error(`${msg} expected ${JSON.stringify(expected)}, got ${JSON.stringify(actual)}`);
+      }
+      function ok(value, msg = "") {
+        if (!value) throw new Error(msg || "expected true");
       }
       function near(actual, expected, tol = 1e-6, msg = "") {
         if (!(Math.abs(actual - expected) <= tol)) throw new Error(`${msg} expected ≈${expected}, got ${actual}`);
@@ -329,7 +333,89 @@
         eq(O.formatUnits(0), "0.00u");
       });
 
+      // ---- Comparing books (ported from Locksheet's tested maths) ----
+      test("bestPrice picks the biggest payout and skips gaps", () => {
+        eq(O.bestPrice([-110, -105, null, -115]), -105);
+        eq(O.bestPrice([+150, -200, +185]), 185);
+        eq(O.bestPrice([-110, +100]), 100);
+        eq(O.bestPrice([]), null);
+      });
+      test("consensusNoVig averages each book's fair odds", () => {
+        const fair = O.consensusNoVig([[-110, -110], [-120, +100]]);
+        near(fair[0] + fair[1], 1, 1e-9);
+        near(fair[0], (0.5 + (120 / 220) / (120 / 220 + 0.5)) / 2, 1e-9);
+        throwsOddsError(() => O.consensusNoVig([[-110, -110], [-110]]));
+        throwsOddsError(() => O.consensusNoVig([]));
+      });
+      test("expectedValue: +185 with a 37% fair chance is about +5.5%", () => {
+        near(O.expectedValue(185, 0.37), 0.37 * 2.85 - 1, 1e-12);
+        near(O.expectedValue(-110, 0.5), 0.5 * (1 + 100 / 110) - 1, 1e-12);
+        throwsOddsError(() => O.expectedValue(100, 1));
+      });
+      test("findPositiveEv: one book out of line is flagged, against the others only", () => {
+        const books = [
+          { bookId: "a", prices: [-110, -110] },
+          { bookId: "b", prices: [-110, -110] },
+          { bookId: "c", prices: [-110, -110] },
+          { bookId: "soft", prices: [+120, -140] }, // home side far too generous
+        ];
+        const spots = O.findPositiveEv(books);
+        eq(spots.length, 1);
+        eq(spots[0].bookId, "soft");
+        eq(spots[0].outcomeIndex, 0);
+        near(spots[0].fairProbability, 0.5, 1e-9);
+        near(spots[0].ev, 0.5 * 2.2 - 1, 1e-9); // +10%
+        eq(spots[0].consensusBooks, 3);
+        eq(O.findPositiveEv(books.slice(0, 2)).length, 0); // not enough other books to judge
+      });
+
+      // ---- Places: ages, helplines, licensed books ----
+      const PL = window.Places;
+      test("places: every state, DC, province and territory", () => {
+        eq(PL.ALL.filter((p) => p.country === "US").length, 51);
+        eq(PL.ALL.filter((p) => p.country === "CA").length, 13);
+      });
+      test("places: age rules", () => {
+        eq(PL.minAge("US-NJ"), 21);
+        eq(PL.minAge("US-KY"), 18);
+        eq(PL.minAge("CA-ON"), 19);
+        eq(PL.minAge("CA-QC"), 18);
+        eq(PL.minAge(null, "CA"), 19); // unknown province: strictest in Canada
+        eq(PL.minAge(null), 21);
+      });
+      test("places: geolocation and helplines", () => {
+        eq(PL.fromGeo("ca", "on").name, "Ontario");
+        eq(PL.fromGeo("US", null), undefined);
+        eq(PL.fromGeo("GB", "LND"), undefined);
+        eq(PL.helpline("CA-ON"), "1-866-531-2600");
+        eq(PL.helpline(""), "1-800-GAMBLER");
+      });
+      test("places: licensed books only, and no links until switched on", () => {
+        eq(PL.booksFor("US-TX").length, 0); // no legal online betting
+        eq(PL.booksFor("US-FL").map((b) => b.id).join(), "hardrock");
+        ok(PL.booksFor("CA-ON").some((b) => b.id === "pinnacle-on"));
+        ok(!PL.isLicensed("fanduel", "US-CA"));
+        ok(PL.isLicensed("fanduel", "US-NJ"));
+        eq(PL.affiliateUrl("fanduel", "US-NJ"), null); // every link is off by default
+        ok(PL.BOOKS.every((b) => b.id && b.name));
+      });
+
       // ---- Render ----
+      // One check needs a fetch: every helpline in js/places.js must appear on the responsible-gambling page.
+      const asyncChecks = fetch("/responsible-gambling/")
+        .then((r) => r.text())
+        .then((html) => {
+          const digits = (s) => s.replace(/[^0-9]/g, "");
+          const page = html.replace(/<[^>]+>/g, " ");
+          const missing = [...new Set(PL.ALL.map((p) => p.helpline))].filter((h) => !page.includes(h) && !html.includes("tel:" + digits(h)));
+          results.push(missing.length
+            ? { name: "helplines on the responsible-gambling page", ok: false, err: "missing: " + missing.join(", ") }
+            : { name: "helplines on the responsible-gambling page match js/places.js", ok: true });
+        })
+        .catch((e) => results.push({ name: "helplines on the responsible-gambling page", ok: false, err: e.message }));
+
+      asyncChecks.then(render);
+      function render() {
       const list = document.getElementById("results");
       for (const r of results) {
         const li = document.createElement("li");
@@ -346,6 +432,7 @@
       summary.textContent = failed ? `${failed} of ${results.length} failed` : `All ${results.length} passed`;
       summary.className = "num " + (failed ? "bad" : "ok");
       document.title = (failed ? "✗ " : "✓ ") + document.title;
+      }
     </script>
   </body>
 </html>

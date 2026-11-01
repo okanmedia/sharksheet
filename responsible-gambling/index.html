@@ -34,6 +34,9 @@
     <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" /></noscript>
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
+    <!-- Location, age gate, footer helpline and cookie banner (every page). -->
+    <script src="/js/places.js" defer></script>
+    <script src="/js/site.js" defer></script>
   </head>
   <body>
     <a class="skip-link" href="#main">Skip to content</a>
@@ -62,13 +65,19 @@
 
         <h2 style="margin-top: var(--space-6)">Get help now</h2>
         <p>Free, confidential and open 24/7.</p>
+        <!-- Keep in sync with js/places.js (tests.html checks every number appears here). -->
         <ul>
-          <li><strong>United States:</strong> call <a href="tel:18004262537">1-800-GAMBLER</a> (1-800-426-2537)</li>
+          <li><strong>United States:</strong> call <a href="tel:18004262537">1-800-GAMBLER</a> (1-800-426-2537). Arizona: <a href="tel:18006398783">1-800-NEXT-STEP</a>. Michigan: <a href="tel:18002707117">1-800-270-7117</a>. New York: <a href="tel:18778467369">1-877-8-HOPENY</a>.</li>
           <li><strong>Ontario:</strong> ConnexOntario, <a href="tel:18665312600">1-866-531-2600</a></li>
           <li><strong>Quebec:</strong> Jeu : aide et référence, <a href="tel:18004610140">1-800-461-0140</a></li>
           <li><strong>British Columbia:</strong> Gambling Support BC, <a href="tel:18887956111">1-888-795-6111</a></li>
           <li><strong>Alberta:</strong> Addiction Helpline, <a href="tel:18663322322">1-866-332-2322</a></li>
-          <li><strong>Elsewhere in Canada:</strong> the Responsible Gambling Council lists every provincial helpline at <a href="https://www.responsiblegambling.org/">responsiblegambling.org</a></li>
+          <li><strong>Manitoba:</strong> <a href="tel:18004631554">1-800-463-1554</a></li>
+          <li><strong>Saskatchewan:</strong> <a href="tel:18003066789">1-800-306-6789</a></li>
+          <li><strong>New Brunswick:</strong> <a href="tel:18004611234">1-800-461-1234</a></li>
+          <li><strong>Nova Scotia:</strong> <a href="tel:18884298167">1-888-429-8167</a></li>
+          <li><strong>Newfoundland and Labrador, Prince Edward Island and the territories:</strong> call <a href="tel:211">211</a></li>
+          <li><strong>Anywhere in Canada:</strong> the Responsible Gambling Council lists every helpline at <a href="https://www.responsiblegambling.org/">responsiblegambling.org</a></li>
         </ul>
 
         <h2 style="margin-top: var(--space-6)">Age</h2>
@@ -89,11 +98,14 @@
         <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
         <!-- Placeholder: sportsbook affiliate links are not live yet. -->
         <div class="affiliate-placeholder">Sportsbook links coming soon</div>
-        <p>
+        <!-- Filled in by js/site.js with the age rule and helpline for the visitor's location. -->
+        <p data-rg-line>
           For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
           most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
           <a href="/responsible-gambling/">Responsible gambling</a>
         </p>
+        <div class="site-footer__place" data-place-picker></div>
+        <p class="site-footer__links"><a href="/privacy/">Privacy</a><a href="/cookies/">Cookies</a><a href="/responsible-gambling/">Responsible gambling</a></p>
       </div>
     </footer>
   </body>
