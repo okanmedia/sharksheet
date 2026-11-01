@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Social templates · Sharksheet</title>
+    <meta name="robots" content="noindex, nofollow" />
+    <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png" />
+    <meta name="theme-color" content="#0B3B2C" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/tools.css" />
+    <link rel="stylesheet" href="/css/ledger.css" />
+    <style>
+      .social-grid {
+        display: grid;
+        gap: var(--space-5);
+        margin-top: var(--space-5);
+      }
+      @media (min-width: 960px) {
+        .social-grid {
+          grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+          align-items: start;
+        }
+        .social-preview {
+          position: sticky;
+          top: var(--space-4);
+        }
+      }
+      .social-preview svg {
+        display: block;
+        width: 100%;
+        height: auto;
+        max-height: 80vh;
+        border-radius: var(--radius-md);
+        box-shadow: var(--shadow-md);
+      }
+      textarea.input {
+        min-height: 140px;
+        padding: var(--space-3);
+        font-family: var(--font-mono);
+        font-size: var(--text-sm);
+        line-height: 1.5;
+      }
+      .inline-load {
+        display: flex;
+        gap: var(--space-2);
+        align-items: end;
+      }
+      .inline-load .field {
+        flex: 1;
+      }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
+    <script src="/js/config.js" defer></script>
+    <script src="/js/odds.js" defer></script>
+    <script src="/js/teams.js" defer></script>
+    <script src="/js/db.js" defer></script>
+    <script src="/js/ledger.js" defer></script>
+    <script src="/js/social.js" defer></script>
+    <script src="/js/social-page.js" defer></script>
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="site-header">
+      <div class="container">
+        <a class="site-header__logo" href="/" aria-label="Sharksheet home">
+          <picture>
+            <!-- Narrow phones: the primary mark (logo guide: level 2 is for the website header) -->
+            <source media="(max-width: 479px)" srcset="/brand/logo/2-primary/sharksheet-primary-transparent.svg" width="40" height="40" />
+            <img src="/brand/logo/6-lockups/sharksheet-horizontal-dark.svg" alt="Sharksheet" width="137" height="40" />
+          </picture>
+        </a>
+        <nav class="site-nav" aria-label="Main">
+          <a href="/record/">Record</a>
+          <a href="/admin/">Admin</a>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main" class="container page">
+      <p class="label">Admin tool</p>
+      <h1>Social templates</h1>
+      <p class="page__intro">
+        Fill in a template, check the preview, and download a PNG for Instagram, TikTok or X. Team logos are never used
+        here (team names and colours only), and every image carries the 21+ line.
+      </p>
+
+      <div class="social-grid">
+        <form id="social-form" class="card tool__form" novalidate>
+          <div class="tool__row">
+            <div class="field">
+              <label for="tpl">Template</label>
+              <select class="select" id="tpl">
+                <option value="pick">Pick card (single)</option>
+                <option value="parlay">Pick card (parlay)</option>
+                <option value="recap">Weekly record recap</option>
+                <option value="tip">Calculator tip</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="fmt">Size</label>
+              <select class="select" id="fmt">
+                <option value="feed">Feed · 1080×1350</option>
+                <option value="story">Story / TikTok · 1080×1920</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- ===== Pick card ===== -->
+          <div class="tool__form" data-for="pick parlay">
+            <div class="inline-load">
+              <div class="field">
+                <label for="load-id">Load a posted pick (number)</label>
+                <input class="input num" id="load-id" inputmode="numeric" autocomplete="off" placeholder="42" />
+              </div>
+              <button class="btn btn--ghost" type="button" id="load-pick">Load</button>
+            </div>
+            <div class="tool__row">
+              <div class="field">
+                <label for="p-result">Stamp</label>
+                <select class="select" id="p-result">
+                  <option value="">None (before the game)</option>
+                  <option value="win">PAID (won)</option>
+                  <option value="loss">BUST (lost)</option>
+                </select>
+              </div>
+              <div class="field">
+                <label for="p-chip">Chip</label>
+                <select class="select" id="p-chip">
+                  <option value="straight">Straight</option>
+                  <option value="parlay">Parlay</option>
+                  <option value="prop">Prop</option>
+                  <option value="sharp">Sharp</option>
+                  <option value="arb">Arb</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <label for="p-headline">Top label</label>
+              <input class="input" id="p-headline" autocomplete="off" placeholder="Pick of the day" />
+            </div>
+            <div class="field">
+              <label for="p-meta">League and time</label>
+              <input class="input" id="p-meta" autocomplete="off" value="NBA · Tue · 7:30 PM ET" />
+            </div>
+            <div class="tool__row" data-for="pick">
+              <div class="field">
+                <label for="p-away">Away team</label>
+                <input class="input" id="p-away" autocomplete="off" value="Lakers" />
+              </div>
+              <div class="field">
+                <label for="p-away-c">Away colour</label>
+                <input class="input" type="color" id="p-away-c" value="#552583" />
+              </div>
+              <div class="field">
+                <label for="p-home">Home team</label>
+                <input class="input" id="p-home" autocomplete="off" value="Celtics" />
+              </div>
+              <div class="field">
+                <label for="p-home-c">Home colour</label>
+                <input class="input" type="color" id="p-home-c" value="#007A33" />
+              </div>
+            </div>
+            <div class="field" data-for="pick">
+              <label for="p-selection">Pick</label>
+              <input class="input" id="p-selection" autocomplete="off" value="Lakers ML" />
+            </div>
+            <div class="field" data-for="parlay">
+              <label for="p-legs">Legs: one per line, "pick, odds, colour" (colour optional)</label>
+              <textarea class="input" id="p-legs" spellcheck="false">Lakers ML, -110, #552583
+Oilers/Leafs Over 6.5, -110
+Chiefs -2.5, -105, #E31837</textarea>
+            </div>
+            <div class="tool__row">
+              <div class="field">
+                <label for="p-odds">Odds</label>
+                <input class="input num" id="p-odds" autocomplete="off" value="+185" />
+              </div>
+              <div class="field">
+                <label for="p-book">Best payout at</label>
+                <input class="input" id="p-book" autocomplete="off" value="FanDuel" />
+              </div>
+              <div class="field">
+                <label for="p-units">Units</label>
+                <input class="input num" id="p-units" autocomplete="off" value="1" />
+              </div>
+            </div>
+            <div class="field">
+              <label for="p-profit">Won or lost, in units (optional; worked out from the odds if empty)</label>
+              <input class="input num" id="p-profit" autocomplete="off" placeholder="+1.85" />
+            </div>
+            <div class="field">
+              <label for="p-posted">Posted (optional)</label>
+              <input class="input" id="p-posted" autocomplete="off" placeholder="Posted 2:14 PM ET" />
+            </div>
+          </div>
+
+          <!-- ===== Weekly recap ===== -->
+          <div class="tool__form" data-for="recap" hidden>
+            <div class="tool__actions">
+              <button class="btn btn--ghost" type="button" id="load-week">Load the last 7 days</button>
+            </div>
+            <div class="field">
+              <label for="r-title">Title</label>
+              <input class="input" id="r-title" autocomplete="off" value="The week" />
+            </div>
+            <div class="field">
+              <label for="r-range">Dates</label>
+              <input class="input" id="r-range" autocomplete="off" value="Oct 26 – Nov 1" />
+            </div>
+            <div class="tool__row">
+              <div class="field"><label for="r-record">Record (W-L-P)</label><input class="input num" id="r-record" value="4-2-1" /></div>
+              <div class="field"><label for="r-units">Units</label><input class="input num" id="r-units" value="3.45" /></div>
+              <div class="field"><label for="r-roi">ROI</label><input class="input num" id="r-roi" value="+28.1%" /></div>
+              <div class="field"><label for="r-winrate">Win rate</label><input class="input num" id="r-winrate" value="66.7%" /></div>
+            </div>
+            <div class="field">
+              <label for="r-picks">Picks: one per line, "W/L/P, pick, odds, units"</label>
+              <textarea class="input" id="r-picks" spellcheck="false">W, Lakers ML, +185, +1.85
+L, Oilers/Leafs Over 6.5, -110, -1.00
+P, Yankees -1, -120, 0</textarea>
+            </div>
+          </div>
+
+          <!-- ===== Calculator tip ===== -->
+          <div class="tool__form" data-for="tip" hidden>
+            <div class="field">
+              <label for="t-preset">Start from</label>
+              <select class="select" id="t-preset">
+                <option value="parlay">Parlay maths</option>
+                <option value="hold">Sportsbook hold</option>
+                <option value="novig">Fair (no-vig) odds</option>
+                <option value="hedge">Hedging a parlay</option>
+              </select>
+            </div>
+            <div class="field"><label for="t-headline">Headline</label><input class="input" id="t-headline" autocomplete="off" /></div>
+            <div class="field"><label for="t-body">Text</label><textarea class="input" id="t-body" style="font-family: var(--font-body)"></textarea></div>
+            <div class="field">
+              <label for="t-rows">Example: one per line, "label: value" (last line is highlighted)</label>
+              <textarea class="input" id="t-rows" spellcheck="false"></textarea>
+            </div>
+            <div class="field"><label for="t-cta">Bottom line</label><input class="input" id="t-cta" autocomplete="off" /></div>
+          </div>
+
+          <p class="status-msg" id="social-msg" role="status"></p>
+        </form>
+
+        <div class="social-preview">
+          <div id="preview" aria-label="Preview" role="img"></div>
+          <div class="tool__actions" style="margin-top: var(--space-4)">
+            <button class="btn btn--primary" type="button" id="dl-png">Download PNG</button>
+            <button class="btn btn--ghost" type="button" id="dl-svg">Download SVG</button>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <div class="container">
+        <img class="site-footer__badge" src="/brand/logo/2-primary/sharksheet-primary-transparent.svg" alt="" width="96" height="96" loading="lazy" decoding="async" />
+        <p>
+          For entertainment and informational purposes only. Sharksheet does not accept bets. 21+ in most US states (19+ in
+          most of Canada). Gambling problem? Call 1-800-GAMBLER (US) or your provincial helpline.
+          <a href="/responsible-gambling/">Responsible gambling</a>
+        </p>
+      </div>
+    </footer>
+  </body>
+</html>
