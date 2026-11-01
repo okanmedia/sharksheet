@@ -4,7 +4,7 @@
 
   Usage in HTML:
     <span class="chip" data-chip="parlay"></span>
-    <span class="chip chip--sm" data-chip="sharp"></span>
+    <span class="chip chip--sm" data-chip="sharp"></span>   (small chips render as a plain <img>)
   Kinds: parlay, sharp, prop, arb, straight (files in /brand/badges/).
 
   The <span> keeps its size classes; the SVG fills it.
@@ -27,6 +27,12 @@
   async function render(el) {
     const kind = el.dataset.chip;
     if (!KINDS.includes(kind)) return;
+    // Small chips (tables, lists): the rim label is too small to read, so a plain
+    // image is enough and much cheaper to lay out than inline SVG with curved text.
+    if (el.classList.contains("chip--sm")) {
+      el.innerHTML = '<img src="/brand/badges/' + kind + '.svg" alt="' + (el.hasAttribute("data-decorative") ? "" : kind + " pick") + '" width="36" height="36" decoding="async">';
+      return;
+    }
     try {
       const src = await load(kind);
       uid += 1;

@@ -33,6 +33,12 @@
     input.id = id;
     input.value = value;
     li.querySelector("label").htmlFor = id;
+    legList.appendChild(li);
+    wire(li);
+  }
+
+  /** Hook up a leg's remove button (legs in the HTML and legs added later). */
+  function wire(li) {
     li.querySelector(".icon-btn").addEventListener("click", () => {
       if (legList.children.length > 1) {
         li.remove();
@@ -40,7 +46,6 @@
         form.dispatchEvent(new Event("input"));
       }
     });
-    legList.appendChild(li);
     renumber();
   }
 
@@ -103,9 +108,9 @@
     legList.lastElementChild.querySelector("input").focus();
   });
 
-  // Start with two example legs so the page shows a result straight away.
-  addLeg("-110");
-  addLeg("+150");
+  // The page starts with two example legs (in the HTML) so it shows a result straight away.
+  [...legList.children].forEach(wire);
+  nextId = legList.children.length + 1;
   show(compute());
 
   UI.copyButton(document.getElementById("copy"), () => {

@@ -14,6 +14,28 @@
   const $ = (id) => document.getElementById(id);
   const esc = (s) => window.Ledger.esc(s);
   const SEEN_KEY = "sharksheet:lastSeenGraded";
+  // Chart.js (71 KB) loads only when the charts come into view,
+  // so it doesn't slow down the first paint on phones.
+  const CHART_JS = "https://cdn.jsdelivr.net/npm/chart.js@4.5.1/dist/chart.umd.min.js";
+  let chartJs = null;
+  let chartsVisible = false;
+  let chartData = null;
+  function loadChartJs() {
+    if (!chartJs) {
+      chartJs = new Promise((resolve, reject) => {
+        const s = document.createElement("script");
+        s.src = CHART_JS;
+        s.onload = resolve;
+        s.onerror = reject;
+        document.head.appendChild(s);
+      });
+    }
+    return chartJs;
+  }
+  function drawChartsWhenVisible(rows, byType) {
+    chartData = [rows, byType];
+    if (chartsVisible) loadChartJs().then(() => renderCharts(...chartData)).catch(() => {});
+  }
   let unitsChart = null;
   let roiChart = null;
   let newWinIds = new Set();
@@ -177,14 +199,7 @@
   }
 
   async function checkNewWins() {
-    const recent = await window.DB.run(
-      window.DB.client()
-        .from("picks")
-        .select("id, status, graded_at")
-        .neq("status", "pending")
-        .order("graded_at", { ascending: false })
-        .limit(100)
-    );
+    const recent = await window.DB.select("picks", "select=id,status,graded_at&status=neq.pending&order=graded_at.desc&limit=100");
     if (!recent.length) return;
     const seen = readSeen();
     writeSeen({ id: recent[0].id, gradedAt: recent[0].graded_at });
@@ -215,7 +230,7 @@
       ]);
       renderStats(stats);
       renderTable(rows, teams);
-      renderCharts(rows, byType);
+      drawChartsWhenVisible(rows, byType);
     } catch (err) {
       console.error(err);
       showError("The record couldn't load. Please refresh in a moment.");
@@ -231,7 +246,7 @@
     for (const t of window.Ledger.CONTENT_TYPES) typeSel.add(new Option(t.label, t.value));
 
     try {
-      const sports = await window.DB.run(window.DB.client().from("picks").select("sport"));
+      const sports = await window.DB.select("picks", "select=sport");
       const sportSel = $("f-sport");
       for (const s of [...new Set(sports.map((r) => r.sport))].sort()) {
         sportSel.add(new Option(s.charAt(0).toUpperCase() + s.slice(1), s));
@@ -240,6 +255,18 @@
     } catch (err) {
       console.error(err);
     }
+
+    new IntersectionObserver(
+      (entries, obs) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        obs.disconnect();
+        chartsVisible = true;
+        if (chartData) drawChartsWhenVisible(...chartData);
+      },
+      // Draw once a fifth of the charts area is on screen: right away on desktop,
+      // as soon as you start scrolling on a phone.
+      { threshold: 0.2 }
+    ).observe(document.querySelector(".charts"));
 
     $("filters").addEventListener("change", () => {
       newWinIds = new Set(); // only highlight on arrival

@@ -1,14 +1,20 @@
 /*
   db.js — the one place the browser talks to Supabase.
   Load order:
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.99.3/dist/umd/supabase.js" defer></script>  (signed-in pages only)
     <script src="/js/config.js" defer></script>
     <script src="/js/db.js" defer></script>
 
+  Reading the public ledger (teams, picks, stats) uses plain fetch() against
+  Supabase's REST API, so public pages (/record, /pick) don't need the
+  supabase-js library at all. Pages with sign-in (/tracker, /admin) load
+  supabase-js and use client().
+
   window.DB:
     configured()            true once config.js has the URL and public key
-    client()                the supabase-js client (throws if not configured)
+    client()                the supabase-js client (throws if not configured or not loaded)
     run(query)              await a supabase-js query; throws its error, returns data
+    select(table, query)    public read: GET /rest/v1/{table}?{query} -> rows
     teams()                 Map of team id -> team (loaded once per page)
     pickStats(filters)      headline numbers from the pick_stats() database function
     pickStatsBy(group, f)   the same, split by 'content_type' / 'sport' / 'league'
@@ -45,15 +51,41 @@
     return Boolean(cfg.supabaseUrl && cfg.supabaseAnonKey);
   }
 
-  function getClient() {
-    if (client) return client;
+  function checkConfig() {
     if (!configured()) throw new Error("Sharksheet isn't connected to its database yet (js/config.js is empty).");
     if (isSecretKey(cfg.supabaseAnonKey)) {
       // Fail loudly: a secret key in the browser would give anyone full database access.
       throw new Error("js/config.js contains a SECRET key. Replace it with the public anon/publishable key.");
     }
+  }
+
+  function getClient() {
+    if (client) return client;
+    checkConfig();
     client = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey);
     return client;
+  }
+
+  /** Public REST call with the anon key. path like "picks?select=*" or "rpc/pick_stats". */
+  async function rest(path, body) {
+    checkConfig();
+    const headers = { apikey: cfg.supabaseAnonKey, Accept: "application/json" };
+    // Legacy anon keys are JWTs and also go in Authorization; new sb_publishable_ keys only use apikey.
+    if (cfg.supabaseAnonKey.startsWith("eyJ")) headers.Authorization = "Bearer " + cfg.supabaseAnonKey;
+    if (body) headers["Content-Type"] = "application/json";
+    const res = await fetch(cfg.supabaseUrl.replace(/\/$/, "") + "/rest/v1/" + path, {
+      method: body ? "POST" : "GET",
+      headers,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok) throw new Error((data && data.message) || "Database request failed (" + res.status + ")");
+    return data;
+  }
+
+  /** Public read. query is a URL query string, e.g. "select=id,status&status=neq.pending&order=graded_at.desc". */
+  function select(table, query) {
+    return rest(table + "?" + query);
   }
 
   async function run(query) {
@@ -64,13 +96,8 @@
 
   function teams() {
     if (!teamsPromise) {
-      teamsPromise = run(
-        getClient()
-          .from("teams")
-          .select("id, league, name, short_name, abbreviation, primary_color, secondary_color")
-          .order("league")
-          .order("name")
-      ).then((rows) => new Map(rows.map((t) => [t.id, t])));
+      teamsPromise = select("teams", "select=id,league,name,short_name,abbreviation,primary_color,secondary_color&order=league.asc,name.asc")
+        .then((rows) => new Map(rows.map((t) => [t.id, t])));
     }
     return teamsPromise;
   }
@@ -99,34 +126,32 @@
   }
 
   async function pickStats(f) {
-    const rows = await run(getClient().rpc("pick_stats", statsArgs(f)));
+    const rows = await rest("rpc/pick_stats", statsArgs(f));
     return rows[0];
   }
 
   function pickStatsBy(group, f) {
-    return run(getClient().rpc("pick_stats_by", Object.assign({ p_group: group }, statsArgs(f))));
+    return rest("rpc/pick_stats_by", Object.assign({ p_group: group }, statsArgs(f)));
   }
 
   function picks(f = {}) {
-    let q = getClient().from("pick_results").select("*").order("created_at", { ascending: false }).limit(2000);
-    if (f.sport) q = q.eq("sport", f.sport);
-    if (f.contentType) q = q.eq("content_type", f.contentType);
+    const q = new URLSearchParams({ select: "*", order: "created_at.desc", limit: "2000" });
+    if (f.sport) q.set("sport", "eq." + f.sport);
+    if (f.contentType) q.set("content_type", "eq." + f.contentType);
     const from = rangeFrom(f.range);
-    if (from) q = q.gte("event_start", from.toISOString());
-    return run(q);
+    if (from) q.set("event_start", "gte." + from.toISOString());
+    return select("pick_results", q.toString());
   }
 
   async function pick(id) {
-    const rows = await run(getClient().from("pick_results").select("*").eq("id", id).limit(1));
+    const rows = await select("pick_results", "select=*&id=eq." + encodeURIComponent(id) + "&limit=1");
     return rows[0] || null;
   }
 
   async function legs(pickIds) {
     const byPick = new Map();
     if (!pickIds.length) return byPick;
-    const rows = await run(
-      getClient().from("parlay_legs").select("*").in("pick_id", pickIds).order("leg_number")
-    );
+    const rows = await select("parlay_legs", "select=*&pick_id=in.(" + pickIds.map(Number).join(",") + ")&order=leg_number.asc");
     for (const leg of rows) {
       if (!byPick.has(leg.pick_id)) byPick.set(leg.pick_id, []);
       byPick.get(leg.pick_id).push(leg);
@@ -134,5 +159,5 @@
     return byPick;
   }
 
-  window.DB = { configured, client: getClient, run, teams, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
+  window.DB = { configured, client: getClient, run, select, teams, pickStats, pickStatsBy, picks, pick, legs, rangeFrom, isSecretKey };
 })();

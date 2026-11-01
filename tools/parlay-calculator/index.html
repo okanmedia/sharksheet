@@ -28,7 +28,10 @@
     <!-- Fonts and styles -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <!-- Fonts load without blocking the first paint (text shows in a fallback font for a moment). -->
+    <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" media="print" onload="this.media='all'" />
+    <noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=JetBrains+Mono:wght@400;600;700&family=Oswald:wght@600&family=Playfair+Display:wght@500;600;700&display=swap" /></noscript>
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/tools.css" />
@@ -63,7 +66,25 @@
             <label for="stake">Stake ($)</label>
             <input id="stake" name="stake" class="input num" type="text" inputmode="decimal" autocomplete="off" spellcheck="false" value="10" />
           </div>
-          <ol id="legs" class="legs" aria-label="Parlay legs"></ol>
+          <!-- The two starting legs are in the HTML so the page doesn't jump when the script runs. -->
+          <ol id="legs" class="legs" aria-label="Parlay legs">
+            <li class="leg">
+              <span class="leg__n" aria-hidden="true">1</span>
+              <div class="field">
+                <label for="leg-1">Leg 1 odds</label>
+                <input id="leg-1" class="input num" type="text" autocomplete="off" spellcheck="false" placeholder="-110" value="-110" />
+              </div>
+              <button class="icon-btn" type="button" aria-label="Remove leg 1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </li>
+            <li class="leg">
+              <span class="leg__n" aria-hidden="true">2</span>
+              <div class="field">
+                <label for="leg-2">Leg 2 odds</label>
+                <input id="leg-2" class="input num" type="text" autocomplete="off" spellcheck="false" placeholder="-110" value="+150" />
+              </div>
+              <button class="icon-btn" type="button" aria-label="Remove leg 2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg></button>
+            </li>
+          </ol>
           <template id="leg-template">
             <li class="leg">
               <span class="leg__n" aria-hidden="true"></span>
