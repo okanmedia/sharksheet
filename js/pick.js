@@ -111,10 +111,14 @@
     if (p.status === "loss") {
       card.insertAdjacentHTML("beforeend", window.Ledger.stamp("loss"));
     } else if (p.status === "win") {
+      // Stamp and rain land together, ~400 ms after the card (a little later
+      // only if the page is still loading).
       setTimeout(() => {
-        card.insertAdjacentHTML("beforeend", window.Ledger.stamp("win"));
-        card.lastElementChild.classList.add("stamp--animate");
-        if (window.MoneyRain) window.MoneyRain.play({ force: true });
+        window.Ledger.whenRainReady(() => {
+          card.insertAdjacentHTML("beforeend", window.Ledger.stamp("win"));
+          card.lastElementChild.classList.add("stamp--animate");
+          if (window.MoneyRain) window.MoneyRain.play({ force: true });
+        });
       }, STAMP_DELAY_MS);
     }
   }

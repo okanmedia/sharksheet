@@ -191,7 +191,7 @@
     if (!seen || !seen.gradedAt) return; // first visit: just remember
     const since = new Date(seen.gradedAt);
     newWinIds = new Set(recent.filter((p) => p.status === "win" && new Date(p.graded_at) > since).map((p) => p.id));
-    if (newWinIds.size && window.MoneyRain) window.MoneyRain.play();
+    if (newWinIds.size && window.MoneyRain) window.Ledger.whenRainReady(() => window.MoneyRain.play());
   }
 
   // ---------- Filters ----------

@@ -326,7 +326,7 @@
 
   // ---------- Settling, editing, deleting ----------
   function celebrate() {
-    if (window.MoneyRain) window.MoneyRain.play();
+    if (window.MoneyRain) window.Ledger.whenRainReady(() => window.MoneyRain.play());
   }
 
   async function onListSubmit(e) {

@@ -13,6 +13,7 @@
     card(pick, legs, teams)       the playing-card pick card (HTML) without the stamp
     stamp(status)                 PAID / BUST stamp (HTML) or ""
     pickUrl(id)                   "/pick/42"
+    whenRainReady(fn)             run fn once money rain can play without being cut off
 */
 (function () {
   "use strict";
@@ -150,12 +151,37 @@
     );
   }
 
+  /**
+   * Run fn once money-rain.js has warmed its video. money-rain.js preloads the
+   * clip when the page goes idle after load, and that preload restarts the
+   * video, so a rain started earlier would be cut off. Idle callbacks run in
+   * the order they're queued, so ours runs after its preload. (money-rain.js
+   * itself is left exactly as supplied.)
+   */
+  const idle = window.requestIdleCallback || ((f) => setTimeout(f, 1600)); // money-rain.js falls back to 1500 ms
+  let rainReady = false;
+  const waiting = [];
+  function markReady() {
+    rainReady = true;
+    waiting.splice(0).forEach((f) => f());
+  }
+  // money-rain.js queues its preload from its own "load" handler. Waiting one more
+  // tick after load puts our idle callback behind it, whichever script loaded first.
+  const queue = () => setTimeout(() => idle(markReady), 0);
+  if (document.readyState === "complete") queue();
+  else window.addEventListener("load", queue, { once: true });
+
+  function whenRainReady(fn) {
+    if (rainReady) fn();
+    else waiting.push(fn);
+  }
+
   function pickUrl(id) {
     return "/pick/" + encodeURIComponent(id);
   }
 
   window.Ledger = {
     LEAGUES, CONTENT_TYPES, STATUS_LABEL, esc, when, leadTime, leagueLabel, matchup, result,
-    profitText, profitClass, stamp, card, pickUrl,
+    profitText, profitClass, stamp, card, pickUrl, whenRainReady,
   };
 })();
